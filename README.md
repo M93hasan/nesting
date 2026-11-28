@@ -20,6 +20,16 @@
 
 ---
 
+## Windows PC sürümü (v0.1.17)
+
+[**Windows 10/11 x64 — Serula PC indir**](https://github.com/M93hasan/nesting/actions/runs/46125810862#artifacts)
+
+Başarılı derlemenin Artifacts bölümünden `Serula-Windows-x64` ZIP dosyasını indirin (GitHub hesabıyla giriş gerekebilir; derleme dosyaları süreli saklanır). ZIP'i çıkarıp `Serula.exe` dosyasını çalıştırın. İsteğe bağlı kurulum ve kaldırma adımları: [Windows kullanım kılavuzu](desktop/README.md).
+
+Bu sürüm Microsoft Edge uygulama modunda serula.site'ı açar; internet ve Edge gerektirir. Bağımsız çevrimdışı motor değildir. Windows uçtan uca kabul testleri henüz tamamlanmamıştır.
+
+---
+
 ## Serula nedir?
 
 **Serula Nesting Pro**, özellikle ayakkabı, suni deri, tekstil, lazer kesim ve CNC üretim akışları için geliştirilen tarayıcı tabanlı bir 2D nesting uygulamasıdır.

@@ -772,9 +772,9 @@ export default function App({initialDocument=emptyProject(),initialError='',load
           <LanguageSelect/>
         </section>
         <section className="about-card about-download">
-          <div className="about-card-heading"><span className="about-icon" aria-hidden="true">↓</span><div><h3>Windows PC sürümü</h3><p>Windows x64 için masaüstü uygulaması</p></div></div>
-          <a className="button download-button pc-installer-download" href="https://github.com/M93hasan/serula-nesting-pro-pc/releases/download/pc-v0.1.16/Serula-Nesting-Pro-PC-Setup.exe" download="Serula-Nesting-Pro-PC-Setup.exe" aria-label="Serula Nesting Pro PC 0.1.16 Windows kurulum dosyasını indir">İndir <span aria-hidden="true">↗</span></a>
-          <p className="muted about-file-note">Serula-Nesting-Pro-PC-Setup.exe · v0.1.16</p>
+          <div className="about-card-heading"><span className="about-icon" aria-hidden="true">↓</span><div><h3>Windows PC sürümü</h3><p>Windows 10/11 x64 · Edge ve internet gerekir</p></div></div>
+          <a className="button download-button pc-installer-download" href="https://github.com/M93hasan/nesting/actions/runs/46125810862#artifacts" target="_blank" rel="noopener noreferrer" aria-label="Serula Nesting Pro PC 0.1.17 Windows indirme sayfası">PC sürümünü indir <span aria-hidden="true">↗</span></a>
+          <p className="muted about-file-note">Serula-Windows-x64.zip · v0.1.17 · GitHub giriş gerektirebilir. Derleme dosyası süreli saklanır.</p>
         </section>
         <section className="about-card about-bridge">
           <div className="about-card-heading"><span className="about-icon" aria-hidden="true">↔</span><div><h3>Otomatik Aktarım Köprüsü</h3><p>CorelDRAW aktarımı için Windows yardımcı aracı</p></div></div>
