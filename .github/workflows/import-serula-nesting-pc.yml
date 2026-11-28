@@ -1,0 +1,47 @@
+name: Import Serula Nesting PC
+on:
+  push:
+    branches: [migration/serula-nesting-pro-pc]
+    paths: [.github/workflows/import-serula-nesting-pc.yml]
+permissions:
+  contents: write
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Copy repository history and releases
+        shell: bash
+        run: |
+          set -euo pipefail
+          source=M93hasan/serula-nesting-pro-pc
+          target=M93hasan/nesting
+          gh auth setup-git
+          git clone --mirror "https://github.com/$source.git" pc.git
+          git -C pc.git push --atomic "https://github.com/$target.git" 'refs/heads/*:refs/heads/serula-nesting-pro-pc/*' 'refs/tags/*:refs/tags/*'
+          git -C pc.git for-each-ref --format='%(objectname) %(refname)' refs/heads refs/tags |
+            sed 's@ refs/heads/@ refs/heads/serula-nesting-pro-pc/@' | sort > expected
+          git ls-remote --refs "https://github.com/$target.git" 'refs/heads/serula-nesting-pro-pc/*' 'refs/tags/pc-*' |
+            tr '\t' ' ' | sort > actual
+          diff -u expected actual
+          gh api --paginate "repos/$source/releases?per_page=100" --jq '.[] | @base64' > releases
+          while IFS= read -r record; do
+            release=$(printf '%s' "$record" | base64 -d)
+            tag=$(jq -r .tag_name <<< "$release")
+            mkdir -p assets
+            jq -r '.body // ""' <<< "$release" > notes
+            gh release download "$tag" -R "$source" -D assets --clobber
+            options=()
+            if [[ $(jq -r .prerelease <<< "$release") == true ]]; then options+=(--prerelease); fi
+            if ! gh release view "$tag" -R "$target" >/dev/null 2>&1; then
+              gh release create "$tag" -R "$target" --verify-tag --latest=false --title "$(jq -r .name <<< "$release")" --notes-file notes "${options[@]}" assets/*
+            fi
+            for asset in assets/*; do
+              verification=$(mktemp -d)
+              gh release download "$tag" -R "$target" --pattern "$(basename "$asset")" -D "$verification"
+              cmp "$asset" "$verification/$(basename "$asset")"
+              rm -r "$verification"
+            done
+            rm -r assets
+          done < releases
