@@ -41,7 +41,7 @@ import {applySeriesMultiplier,copyRefsFor,documentPlacements,duplicateCopies,mir
 import {LanguageSelect} from './i18n';
 import {productionTotals} from './geometry/production';
 import { DEFAULT_ROTATIONS, validRotationRule, normalizedRotationRule, rotationValue, validQuantity, displayedPieceCount } from './domain/project/editorRules';
-import { hasInvalidNestingSettings, reconcileExpandedSeries } from './domain/project/nestingDocumentRules';
+import { hasInvalidNestingSettings, reconcileExpandedSeries, withMaterialType } from './domain/project/nestingDocumentRules';
 
 const recoveryStore = new IndexedDbRecoveryStore();
 const cadGeometry = new WorkerCadGeometry();
@@ -209,10 +209,11 @@ export default function App({initialDocument=emptyProject(),initialError='',load
       if(locked)return;
       const settings=(event as CustomEvent<RemoteAdminSettings>).detail;
       if(!settings||typeof settings!=='object')return;
-      const nextSettings={...doc.settings};
+      const nextSettings=settings.materialType==='roll'||settings.materialType==='sheet'
+        ? withMaterialType(doc.settings,settings.materialType)
+        : {...doc.settings};
       if(Number.isFinite(settings.materialWidthMm)&&Number(settings.materialWidthMm)>0)nextSettings.materialWidthMm=Number(settings.materialWidthMm);
       if(Number.isFinite(settings.clearanceMm)&&Number(settings.clearanceMm)>=0)nextSettings.clearanceMm=Number(settings.clearanceMm);
-      if(settings.materialType==='roll'||settings.materialType==='sheet')nextSettings.materialType=settings.materialType;
       if(settings.solverPreset==='standard'||settings.solverPreset==='fast')nextSettings.solverPreset=settings.solverPreset;
       let parts=doc.parts;
       if(settings.rotation){
@@ -695,7 +696,7 @@ export default function App({initialDocument=emptyProject(),initialError='',load
           {chosen&&!validRotationRule(chosen.rotations)&&<small role="alert" className="field-error">İzin verilen dönüşler zorunludur.</small>}
           {!chosen&&<small className="muted">Dönüş ayarını değiştirmek için bir parça seçin.</small>}
         </div>
-          <label>Malzeme tipi<select value={doc.settings.materialType??'roll'} disabled={locked} onChange={e=>{const materialType=e.target.value as 'roll'|'sheet';const settings=materialType==='roll'?{...doc.settings,materialType,materialLengthMm:undefined}:{...doc.settings,materialType,materialLengthMm:doc.settings.materialLengthMm??1000};commit({...doc,settings},false)}}><option value="roll">Rulo</option><option value="sheet">Plaka</option></select></label>
+          <label>Malzeme tipi<select value={doc.settings.materialType??'roll'} disabled={locked} onChange={e=>{const materialType=e.target.value as 'roll'|'sheet';const settings=withMaterialType(doc.settings,materialType);commit({...doc,settings},true)}}><option value="roll">Rulo</option><option value="sheet">Plaka</option></select></label>
           <label>Malzeme genişliği <span>{unit}</span><input data-undo-field type="number" min={0.001/factor} max={100000/factor} step="any" value={inputLength(doc.settings.materialWidthMm)} onFocus={()=>setMaterialWidthFocused(true)} onBlur={()=>setMaterialWidthFocused(false)} disabled={locked} onChange={e=>commit({...doc,settings:{...doc.settings,materialWidthMm:e.target.valueAsNumber*factor}},true,'material-width')}/></label>
           {(!Number.isFinite(doc.settings.materialWidthMm)||doc.settings.materialWidthMm<=0||doc.settings.materialWidthMm>100_000)&&<small role="alert" className="field-error">Geçerli bir malzeme genişliği girin.</small>}
           {(doc.settings.materialType??'roll')==='sheet'&&<><label>Plaka uzunluğu <span>{unit}</span><input data-undo-field type="number" min={0.001/factor} max={100000/factor} step="any" value={inputLength(doc.settings.materialLengthMm??0)} disabled={locked} onChange={e=>commit({...doc,settings:{...doc.settings,materialLengthMm:e.target.valueAsNumber*factor}},true,'material-length')}/></label>{(!Number.isFinite(doc.settings.materialLengthMm)||doc.settings.materialLengthMm!<=0)&&<small role="alert" className="field-error">Geçerli bir plaka uzunluğu girin.</small>}</>}
