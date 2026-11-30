@@ -356,7 +356,7 @@ export default function Admin({allowedEmail,clientId,skipAuth=false,mobileMode=f
     if(!selectedUserId)return;
     if(!validAdminSettings(userSettings)){setUsersError('Geçerli malzeme genişliği ve parça aralığı girin.');return;}
     setAdminBusy('user-settings');setUsersError('');
-    try{const data=await getJson(`/api/admin/users/${selectedUserId}/settings`,{method:'POST',body:JSON.stringify({settings:userSettings})});setUserSettings(data.settings);setCustomSettings(true);setUserNotice(support?.status==='approved'?'Ayarlar kaydedildi ve kullanıcının açık Serula oturumuna uygulanıyor.':'Kullanıcıya özel varsayılanlar kaydedildi.')}
+    try{const data=await getJson(`/api/admin/users/${selectedUserId}/settings`,{method:'POST',body:JSON.stringify({settings:{...userSettings,startCorner:userSettings.startCorner??'right-bottom'}})});setUserSettings(data.settings);setCustomSettings(true);setUserNotice(support?.status==='approved'?'Ayarlar kaydedildi ve kullanıcının açık Serula oturumuna uygulanıyor.':'Kullanıcıya özel varsayılanlar kaydedildi.')}
     catch(e){setUsersError(e instanceof Error?e.message:String(e))}
     finally{setAdminBusy('')}
   }
