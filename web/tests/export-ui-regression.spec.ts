@@ -91,4 +91,9 @@ test('switching the start corner moves a finished layout to the opposite sheet e
  await expect.poll(offset).toEqual([x,bottomY-950]);
  await corner.selectOption('right-bottom');
  await expect.poll(offset).toEqual([x,bottomY]);
+ await page.evaluate(()=>window.dispatchEvent(new CustomEvent('serula-remote-settings',{
+   detail:{startCorner:'right-top',rotation:'half',materialType:'sheet'}
+ })));
+ await expect(corner).toHaveValue('right-top');
+ await expect.poll(offset).toEqual([x,bottomY-950]);
 });

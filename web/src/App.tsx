@@ -54,7 +54,7 @@ const emptyProject=(name='Adsız proje'):Document=>({name,parts:[],settings:{...
 const CLOUD_SAVE_NAME='Serula Nesting En Temiz Hali';
 type ProjectSwitch={document:Document;result?:Result;warnings?:string[];saved?:boolean;nest?:boolean};
 
-type RemoteAdminSettings={materialWidthMm?:number;clearanceMm?:number;rotation?:'fixed'|'half'|'free';materialType?:'roll'|'sheet';solverPreset?:'standard'|'fast'};
+type RemoteAdminSettings={startCorner?:'right-top'|'right-bottom';materialWidthMm?:number;clearanceMm?:number;rotation?:'fixed'|'half'|'free';materialType?:'roll'|'sheet';solverPreset?:'standard'|'fast'};
 function download(name:string,text:BlobPart,type='application/json') {
   const url=URL.createObjectURL(new Blob([text],{type})),link=document.createElement('a');
   link.href=url;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
@@ -94,6 +94,7 @@ export default function App({initialDocument=emptyProject(),initialError='',load
   const [shape,setShape]=useState<'rectangle'|'circle'|'polygon'>(),[shapeWidth,setShapeWidth]=useState(40),[shapeHeight,setShapeHeight]=useState(30),[polygon,setPolygon]=useState<Point[]>();
   const history=useRef<{doc:Document;geometry:boolean;selection:CopyRef[];unused:string[]}[]>([]),future=useRef<{doc:Document;geometry:boolean;selection:CopyRef[];unused:string[]}[]>([]),operation=useRef(0);
   const input=useRef<HTMLInputElement>(null),solver=useSolver();
+  const pendingAdminSettings=useRef<RemoteAdminSettings|undefined>(undefined);
   const fieldEdit=useRef<{key:string;document:Document}|undefined>(undefined);
   const running=['Initializing','Running'].includes(solver.state),locked=running||busy;
   const result=solver.result?.documentRevision===revision?solver.result:undefined;
@@ -206,28 +207,40 @@ export default function App({initialDocument=emptyProject(),initialError='',load
     if(geometry) {setRevision(r=>r+1);solver.invalidate();}
   }
   useEffect(()=>{
-    const apply=(event:Event)=>{
-      if(locked)return;
-      const settings=(event as CustomEvent<RemoteAdminSettings>).detail;
+    const applySettings=(settings:RemoteAdminSettings)=>{
       if(!settings||typeof settings!=='object')return;
+      if(locked){pendingAdminSettings.current=settings;return;}
       const nextSettings=settings.materialType==='roll'||settings.materialType==='sheet'
         ? withMaterialType(doc.settings,settings.materialType)
         : {...doc.settings};
       if(Number.isFinite(settings.materialWidthMm)&&Number(settings.materialWidthMm)>0)nextSettings.materialWidthMm=Number(settings.materialWidthMm);
       if(Number.isFinite(settings.clearanceMm)&&Number(settings.clearanceMm)>=0)nextSettings.clearanceMm=Number(settings.clearanceMm);
+      if(settings.startCorner==='right-top'||settings.startCorner==='right-bottom')nextSettings.startCorner=settings.startCorner;
       if(settings.solverPreset==='standard'||settings.solverPreset==='fast')nextSettings.solverPreset=settings.solverPreset;
       let parts=doc.parts;
       if(settings.rotation){
         const rotations:RotationRule=settings.rotation==='free'?{kind:'continuous'}:settings.rotation==='fixed'?{kind:'discrete',degrees:[0]}:{kind:'discrete',degrees:[0,180]};
-        parts=doc.parts.map(part=>({...part,rotations}));
+        const rule=rotationValue(rotations);
+        if(doc.parts.some(part=>rotationValue(part.rotations)!==rule))parts=doc.parts.map(part=>({...part,rotations}));
+      }
+      if(nextSettings.startCorner&&nextSettings.startCorner!==doc.settings.startCorner&&parts===doc.parts
+        && JSON.stringify(nextSettings)===JSON.stringify({...doc.settings,startCorner:nextSettings.startCorner})){
+        changeStartCorner(nextSettings.startCorner);
+        return;
       }
       const changed=JSON.stringify(nextSettings)!==JSON.stringify(doc.settings)||parts!==doc.parts;
       if(changed)commit({...doc,settings:nextSettings,parts},true,'admin-settings');
     };
+    const apply=(event:Event)=>applySettings((event as CustomEvent<RemoteAdminSettings>).detail);
+    if(!locked&&pendingAdminSettings.current){
+      const pending=pendingAdminSettings.current;
+      pendingAdminSettings.current=undefined;
+      applySettings(pending);
+    }
     window.addEventListener('serula-user-settings',apply);
     window.addEventListener('serula-remote-settings',apply);
     return()=>{window.removeEventListener('serula-user-settings',apply);window.removeEventListener('serula-remote-settings',apply)};
-  },[doc,locked]);
+  },[doc,locked,result,revision]);
   async function prepareDocument(next:Document,pinnedIds:string[]=[],compact=false) {
     return prepareLayoutDocument(layoutPreparation,next,revision,++operation.current,pinnedIds,compact);
   }
