@@ -220,7 +220,13 @@ export default function App({initialDocument=emptyProject(),initialError='',load
       let parts=doc.parts;
       if(settings.rotation){
         const rotations:RotationRule=settings.rotation==='free'?{kind:'continuous'}:settings.rotation==='fixed'?{kind:'discrete',degrees:[0]}:{kind:'discrete',degrees:[0,180]};
-        parts=doc.parts.map(part=>({...part,rotations}));
+        const rule=rotationValue(rotations);
+        if(doc.parts.some(part=>rotationValue(part.rotations)!==rule))parts=doc.parts.map(part=>({...part,rotations}));
+      }
+      if(nextSettings.startCorner&&nextSettings.startCorner!==doc.settings.startCorner&&parts===doc.parts
+        && JSON.stringify(nextSettings)===JSON.stringify({...doc.settings,startCorner:nextSettings.startCorner})){
+        changeStartCorner(nextSettings.startCorner);
+        return;
       }
       const changed=JSON.stringify(nextSettings)!==JSON.stringify(doc.settings)||parts!==doc.parts;
       if(changed)commit({...doc,settings:nextSettings,parts},true,'admin-settings');
@@ -234,7 +240,7 @@ export default function App({initialDocument=emptyProject(),initialError='',load
     window.addEventListener('serula-user-settings',apply);
     window.addEventListener('serula-remote-settings',apply);
     return()=>{window.removeEventListener('serula-user-settings',apply);window.removeEventListener('serula-remote-settings',apply)};
-  },[doc,locked]);
+  },[doc,locked,result,revision]);
   async function prepareDocument(next:Document,pinnedIds:string[]=[],compact=false) {
     return prepareLayoutDocument(layoutPreparation,next,revision,++operation.current,pinnedIds,compact);
   }
