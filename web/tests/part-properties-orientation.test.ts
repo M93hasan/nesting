@@ -125,3 +125,15 @@ test('genuine Sparrow WASM honors a forced manual angle on a nested DXF-style pa
   }finally{globalThis.postMessage=old;}
   expect(matched,`Expected validated 90° WASM layout; reported candidates ${seen}`).toBe(true);
 },120000);
+
+
+test('changing allowed rotations after manual DXF rotation preserves the selected copy angle',()=>{
+  const rotated=rotatePlacements(fixture(),[{partId:'sole',copyIndex:0}],90);
+  const doc=withDocumentPlacements({...rotated,parts:rotated.parts.map(part=>({...part,rotations:{kind:'discrete' as const,degrees:[0]}}))});
+  expect(doc.placements?.[0]).toMatchObject({angleDeg:90,orientationLocked:true});
+  const input=JSON.parse(solverInput(doc));
+  expect(input.items[0].orientation.rotation).toEqual({mode:'discrete',angles:[-90]});
+  expect(input.items[1].orientation.rotation).toEqual({mode:'discrete',angles:[0]});
+  const unlocked=releasePlacementAngleLocks(doc,[{partId:'sole',copyIndex:0}]);
+  expect(JSON.parse(solverInput(unlocked)).items[0].orientation.rotation.angles).toEqual([0]);
+});

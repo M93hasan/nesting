@@ -740,7 +740,9 @@ export default function App({initialDocument=emptyProject(),initialError='',load
           <div className="material-rotation">
           <RotationControl key={JSON.stringify([selected,mixedRotations,chosen?.rotations])} rule={chosen?normalizedRotationRule(chosen.rotations):DEFAULT_ROTATIONS} mixed={!!chosen&&!!mixedRotations} disabled={locked||!chosen} required onChange={rotations=>{if(chosen){
               const updated={...doc,parts:doc.parts.map(part=>selected.includes(part.id)?{...part,rotations}:part)};
-              commit(releasePlacementAngleLocks(updated,copyRefsFor(doc,selected)));
+              // Rotation rules apply to unlocked copies; explicit manual angles remain fixed.
+              // Only the dedicated unlock action may release a manual angle.
+              commit(updated);
             }}}/>
           {chosen&&!validRotationRule(chosen.rotations)&&<small role="alert" className="field-error">İzin verilen dönüşler zorunludur.</small>}
           {!chosen&&<small className="muted">Dönüş ayarını değiştirmek için bir parça seçin.</small>}
