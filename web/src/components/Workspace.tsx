@@ -74,7 +74,7 @@ export default function Workspace({ document: doc, result, live, selected, selec
         markPaths:(part.source.dxfAux??[]).filter(mark=>mark.kind==='path').map(mark=>`M${mark.points.map(point=>point.join(',')).join('L')}`),
         box:bounds(part.outer) as [number,number,number,number], position:[placement.xMm,placement.yMm] as Point, sheetOffset};
     });
-  }, [placements, doc.parts, partPaths]);
+  }, [placements, doc.parts, partPaths, doc.settings.materialType, doc.settings.materialLengthMm]);
 
   function fit() {
     const all: Point[] = [];
@@ -111,7 +111,7 @@ export default function Workspace({ document: doc, result, live, selected, selec
       : result?.usedLengthMm??0;
     const pad = Math.max(doc.settings.materialWidthMm, materialLength) * .07 + 2;
     setCamera({x:-pad,y:-materialLength-pad,w:doc.settings.materialWidthMm+2*pad,h:materialLength+2*pad});
-  }, [optimizing, world, size.width, size.height]);
+  }, [optimizing, world, size.width, size.height, materialType, materialType==='sheet'?result?.sheetCount:undefined, doc.settings.materialLengthMm]);
 
   useEffect(() => {
     const down = (event: KeyboardEvent) => {
