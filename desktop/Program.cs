@@ -4,13 +4,13 @@ using System.Windows.Forms;
 
 internal static class Program
 {
-    private const string Site = "https://serula.site/";
+    private const string Site = "https://all.serula.site/nesting/";
     [STAThread]
     private static int Main(string[] args)
     {
         if (args.Length == 1 && args[0] == "--self-test")
             return Uri.TryCreate(Site, UriKind.Absolute, out var uri)
-                && uri.Scheme == "https" && uri.Host == "serula.site" ? 0 : 1;
+                && uri.Scheme == "https" && uri.Host == "all.serula.site" && uri.AbsolutePath == "/nesting/" ? 0 : 1;
         try
         {
             var edge = FindEdge();
