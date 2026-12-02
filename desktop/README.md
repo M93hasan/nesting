@@ -1,6 +1,6 @@
 # Serula Nesting Pro — Windows
 
-Windows 10/11 x64 için çevrim içi masaüstü başlatıcısı. Edge'in uygulama modunda resmi https://serula.site/ adresini açar. Bağımsız/offline nesting motoru değildir. Mevcut web hesabı, lisans, ihracat yetkileri, DXF ve WASM kodu değiştirilmez. Edge ve internet gerekir. Mevcut Windows aktarım köprüsü ayrı olarak kurulabilir.
+Windows 10/11 x64 için çevrim içi masaüstü başlatıcısı. Edge'in uygulama modunda resmi https://all.serula.site/nesting/ adresini açar. Bağımsız/offline nesting motoru değildir. Mevcut web hesabı, lisans, ihracat yetkileri, DXF ve WASM kodu değiştirilmez. Edge ve internet gerekir. Mevcut Windows aktarım köprüsü ayrı olarak kurulabilir.
 
 ## Kullanım
 
