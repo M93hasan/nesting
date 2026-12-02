@@ -2,10 +2,10 @@
 # Bridge source is pinned to a specific GitHub commit. Run as the current user.
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
-$commit = '5dcc2bc1304b610386da6e4cdf906334d6ddedd1'
+$commit = '3fb2d35d60317de2db888edd267b9535d558ae8f'
 $url = "https://raw.githubusercontent.com/M93hasan/nesting/$commit/integrations/windows/SerulaTransferBridge.ps1"
-$blobSha = '808997b35f9cf84ff3ab724d2482a2ce5a673bd8'
-$bridgeVersion = '1.7'
+$blobSha = '58f83d23900d2b472eef457c24b36712e3d86ab3'
+$bridgeVersion = '1.8'
 $prefix = 'http://127.0.0.1:43842/'
 $folder = Join-Path $env:LOCALAPPDATA 'SerulaBridge'
 $file = Join-Path $folder 'SerulaTransferBridge.ps1'
@@ -56,6 +56,9 @@ if (Keep-NewerBridge) {
     Check-Source $temp
     # PowerShell 5.1 treats files without BOM as the local ANSI codepage.
     # Keep the UTF-8 BOM supplied by the pinned bridge source.
+    $tokens = $null; $parseErrors = $null
+    $null = [System.Management.Automation.Language.Parser]::ParseFile($temp, [ref]$tokens, [ref]$parseErrors)
+    if ($parseErrors.Count -gt 0) { throw ('Bridge syntax error: ' + ($parseErrors -join '; ')) }
     Copy-Item -LiteralPath $temp -Destination $file -Force
   } finally { Remove-Item -LiteralPath $temp -Force -ErrorAction SilentlyContinue }
 }

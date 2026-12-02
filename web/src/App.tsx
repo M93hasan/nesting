@@ -569,7 +569,7 @@ export default function App({initialDocument=emptyProject(),initialError='',load
     } catch(e){setError(String(e));return false;}finally{setBusy(false);}
   }
   async function transferLayout(target:'corel') {
-    if(exportBlockedReason||!doc.parts.some(part=>part.quantity>0))return;
+    if(exportBlockedReason||!doc.parts.some(part=>part.quantity>0)){setError(exportBlockedReason||'Aktarılacak parça bulunamadı.');return;}
     if(!transferAccess.corel){setError('CorelDRAW için kullanıcı girişi, geçerli lisans ve yönetici izni gerekli.');return;}
     setBusy(true);setError('');setBridgeInstallPrompt(false);
     let bridgePreflight=true;
@@ -577,7 +577,7 @@ export default function App({initialDocument=emptyProject(),initialError='',load
       // Preflight first: a stale or unavailable local bridge must never consume
       // a one-use server ticket. The Windows installer is always accessible
       // from Hakkında > Otomatik Aktarım Köprüsü.
-      const ready=await fetch('http://127.0.0.1:43842/health',{cache:'no-store'});
+      const ready=await fetch('http://127.0.0.1:43842/health',{cache:'no-store',signal:AbortSignal.timeout(5000)});
       const health=await ready.json() as {ok?:boolean;service?:string;version?:string};
       if(!ready.ok||health.ok!==true||health.service!=='serula-bridge')
         throw Error('Windows aktarım köprüsü çalışmıyor. Hakkında > Otomatik Aktarım Köprüsü bölümünden kurulum yapın.');
@@ -766,7 +766,7 @@ export default function App({initialDocument=emptyProject(),initialError='',load
       <div className="run-status"><span className="status-symbol" aria-hidden="true"><i className={running||busy?'active':undefined}/></span><span role="status" className="run-state"><span>{busy?'Girdiler kontrol ediliyor':loadingExample?'Örnek yükleniyor…':solver.state==='Running'&&solver.phase?(solver.skipping?'Geçiliyor…':solver.phase):solver.state}</span>{(running||solver.state==='Complete'||solver.state==='Stopped')&&<span className="run-elapsed">{solver.elapsed.toFixed(1)} s</span>}</span>{solver.workers&&<small className="worker-status" title={solver.workers.reason} data-worker-count={solver.workers.actual}>{`${solver.workers.actual} çözücü işçisi`}{solver.workers.requested?` / ${solver.workers.requested} istendi`:' · otomatik'}{solver.workers.reason&&' · yedek'}</small>}</div>
       <div className="metrics"><span>{doc.settings.materialType==='sheet'?'Kullanılan plaka':showingLive?'En iyi geçerli uzunluk':'Kullanılan uzunluk'} <strong>{result?(doc.settings.materialType==='sheet'?String(result.sheetCount??1):`${length(result.usedLengthMm)} ${unit}`):'—'}</strong></span><span>Malzeme verimliliği <strong>{result?`${utilization.toFixed(2)}%`:'—'}</strong></span><span>Fire <strong>{result?`${waste.toFixed(2)}%`:'—'}</strong></span>{improvement&&doc.settings.materialType!=='sheet'&&<span title="Keşif: ilk geçerli uzunluktan azalma. Sıkıştırma: en iyi keşif uzunluğundan ek azalma.">İyileştirme keşfet / sıkıştır <strong>{improvement.explore.toFixed(1)}% / {improvement.compress.toFixed(1)}%</strong></span>}</div>
       <div className="export-actions"><div className="corel-transfer-control">
-          <button type="button" disabled={!!exportBlockedReason} className="download-button corel-transfer-button" title="CorelDRAW'a dosya indirmeden aktar; Windows Serula Bridge gerekir" onClick={()=>void transferLayout('corel')}>
+          <button type="button" disabled={busy} className="download-button corel-transfer-button" title="CorelDRAW'a dosya indirmeden aktar; Windows Serula Bridge gerekir" onClick={()=>void transferLayout('corel')}>
             <img className="corel-transfer-logo" src={`${import.meta.env.BASE_URL}corel-button-logo.svg`} width="24" height="24" alt="" aria-hidden="true"/>
             <span>{editableHeadings?.corelButton?.text??"CorelDRAW'a Aktar"}</span>
           </button>
