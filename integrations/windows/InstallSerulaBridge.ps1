@@ -51,7 +51,7 @@ if (Keep-NewerBridge) {
 } else {
   $temp = Join-Path $env:TEMP ('serula-install-' + [guid]::NewGuid().ToString('N') + '.ps1')
   try {
-    Write-Host 'Downloading Serula Bridge from an immutable GitHub revision...'
+    Write-Host "Downloading Serula Bridge $bridgeVersion from an immutable GitHub revision..."
     Invoke-WebRequest -Uri $url -OutFile $temp -TimeoutSec 30 -UseBasicParsing
     Check-Source $temp
     # PowerShell 5.1 treats files without BOM as the local ANSI codepage.
@@ -95,14 +95,20 @@ if (-not (Healthy)) {
     if($grant.ExitCode -ne 0){throw 'Localhost reservation failed or administrator permission was declined.'}
   }
   $args = '-NoProfile -STA -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $file + '"'
-  $process = Start-Process -FilePath (Join-Path $PSHOME 'powershell.exe') -ArgumentList $args -PassThru -WindowStyle Hidden
+  $stdout = Join-Path $folder 'bridge-startup.log'
+  $stderr = Join-Path $folder 'bridge-error.log'
+  $process = Start-Process -FilePath (Join-Path $PSHOME 'powershell.exe') -ArgumentList $args -PassThru -WindowStyle Hidden -RedirectStandardOutput $stdout -RedirectStandardError $stderr
   $started = $false
-  for($i=0;$i -lt 20;$i++) {
+  for($i=0;$i -lt 40;$i++) {
     Start-Sleep -Milliseconds 300
     if(Healthy){$started=$true;break}
     if($process.HasExited){break}
   }
-  if(-not $started){throw 'Bridge could not start. Run the installed PS1 manually to see the error.'}
+  if(-not $started){
+    $detail = @(@($stderr,$stdout) | ForEach-Object { if(Test-Path -LiteralPath $_){Get-Content -LiteralPath $_ -Tail 15 -ErrorAction SilentlyContinue} }) -join "`n"
+    if($process.HasExited){$detail += "`nExit code: $($process.ExitCode)"}
+    throw "Bridge $bridgeVersion could not start. Logs: $folder`n$detail"
+  }
 }
 
 $sc = (New-Object -ComObject WScript.Shell).CreateShortcut($startup)
