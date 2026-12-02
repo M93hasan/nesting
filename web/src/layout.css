@@ -1301,3 +1301,30 @@ html[dir=rtl] .glass-glider{left:auto;right:3px;transform:translateX(calc(var(--
   #root .app .checkbox-container > .checkmark {transition:none;}
   #root .app .checkbox-container > .custom-checkbox:checked ~ .checkmark::after {animation:none;}
 }
+
+
+/* Windows Bridge download: scoped to the About dialog. */
+:root #root .about-bridge > a.serula-bridge-download {
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  font-family:inherit;cursor:pointer;font-weight:500;font-size:17px;
+  padding:0.8em 1.3em 0.8em 0.9em;color:white;
+  background:linear-gradient(to right,#0f0c29,#302b63,#24243e);
+  border:none;letter-spacing:0.05em;border-radius:16px;
+  text-decoration:none;box-sizing:border-box;
+}
+:root #root .about-bridge > a.serula-bridge-download svg {
+  flex:none;margin-right:3px;transform:rotate(30deg);
+  transition:transform 0.5s cubic-bezier(0.76,0,0.24,1);
+}
+:root #root .about-bridge > a.serula-bridge-download span {
+  transition:transform 0.5s cubic-bezier(0.76,0,0.24,1);
+}
+:root #root .about-bridge > a.serula-bridge-download:hover svg {transform:translateX(5px) rotate(90deg)}
+:root #root .about-bridge > a.serula-bridge-download:hover span {transform:translateX(7px)}
+:root #root .about-bridge > a.serula-bridge-download:focus-visible {outline:2px solid currentColor;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){
+  :root #root .about-bridge > a.serula-bridge-download svg,
+  :root #root .about-bridge > a.serula-bridge-download span {transition:none;transform:none}
+  :root #root .about-bridge > a.serula-bridge-download:hover svg,
+  :root #root .about-bridge > a.serula-bridge-download:hover span {transform:none}
+}
