@@ -12,7 +12,7 @@ self.addEventListener('fetch', event => {
   // can break streamed stylesheets in controlled browsers.
   if (url.pathname.startsWith('/assets/') && (event.request.destination === 'style' || url.pathname.endsWith('.css'))) return;
   if (event.request.cache === 'only-if-cached' && event.request.mode !== 'same-origin') return;
-  event.respondWith(fetch(event.request).then(response => {
+  event.respondWith(fetch(event.request.mode === 'navigate' ? new Request(event.request, {cache:'no-store'}) : event.request).then(response => {
     if (response.status === 0) return response;
     const headers = new Headers(response.headers);
     headers.set('Cross-Origin-Opener-Policy', 'same-origin');
