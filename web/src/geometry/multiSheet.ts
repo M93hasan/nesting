@@ -26,7 +26,9 @@ function orientToStartCorner(doc:Document,result:Result,envelopes:Map<string,Rin
   const groups=new Map<number,number[]>();
   result.placements.forEach((placement,index)=>{
     const sheet=doc.settings.materialType==='sheet'?(placement.sheetIndex??0):0;
-    groups.set(sheet,[...(groups.get(sheet)??[]),index]);
+    const indices=groups.get(sheet);
+    if(indices)indices.push(index);
+    else groups.set(sheet,[index]);
   });
   const placements=result.placements.map(placement=>({...placement}));
   for(const indices of groups.values()){
