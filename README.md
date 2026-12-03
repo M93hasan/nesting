@@ -87,7 +87,7 @@ https://github.com/JeroenGar/sparrow.git
 Projede sabitlenen Sparrow revizyonu:
 
 ```text
-7f0e10f946f70a86138d3938548a13ee46464f39
+5901a79b6c5a74d8b9c356ee2916736567308108
 ```
 
 Sparrow, çakışma ve yerleşim geometrisi için Jagua tabanlı altyapı kullanır.
