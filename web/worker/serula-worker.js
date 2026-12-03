@@ -416,6 +416,12 @@ async fetch(request,env){
     const headers=new Headers(page.headers);headers.set('Cache-Control','no-cache');
     return new Response(page.body,{status:page.status,headers});
   }
+  if(url.pathname==='/' || /^\/(dxf-nesting|lazer-kesim-nesting|cnc-nesting|nesting-rehberi)\/?$/.test(url.pathname)){
+    url.pathname=url.pathname.replace(/\/$/,'')+'/index.html';
+    const page=await env.ASSETS.fetch(new Request(url,request));
+    const headers=new Headers(page.headers);headers.set('Cache-Control','no-store');
+    return new Response(page.body,{status:page.status,headers});
+  }
   let decodedPath=url.pathname;try{decodedPath=decodeURIComponent(url.pathname)}catch{}
   if(decodedPath.startsWith('/examples/test klasoru dxf/')){
     await ensureSchema(env);

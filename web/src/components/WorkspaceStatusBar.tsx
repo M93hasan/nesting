@@ -51,5 +51,6 @@ export default function WorkspaceStatusBar({blocks,editableHeadings,running,busy
         </div>
         <span className="download-control" tabIndex={exportBlockedReason?0:undefined} aria-describedby={exportBlockedReason?'download-tooltip':undefined}><button disabled={!!exportBlockedReason} className="download-button" onClick={onExport}><svg className="download-button__icon" aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M12 3v11m0 0 4-4m-4 4-4-4M5 17v2a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg><span>{editableHeadings?.downloadButton?.text??'DXF İndir'}</span></button>{exportBlockedReason&&<span id="download-tooltip" role="tooltip" className="compression-tooltip">{exportBlockedReason}</span>}</span></div>
 
+      <nav aria-label="Yasal bilgiler" className="legal-links" style={{display:"flex",gap:8,flexWrap:"wrap",alignItems:"center"}}><a className="button" href="https://serula.site/privacy-policy" target="_blank" rel="noopener noreferrer">Gizlilik Politikası</a><a className="button" href="https://serula.site/terms-of-service" target="_blank" rel="noopener noreferrer">Kullanım Koşulları</a></nav>
     </footer>;
 }

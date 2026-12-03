@@ -33,7 +33,7 @@ try{
   ])localStorage.removeItem(key);
 }catch{/* Some browsers deny storage access; do not block the application. */}
 
-void prepareIsolation().catch(()=>{}).then(async () => {
+void Promise.race([prepareIsolation().catch(()=>{}),new Promise<void>(resolve=>setTimeout(resolve,2500))]).then(async () => {
   if (import.meta.env.PROD && ['serula.site', 'www.serula.site'].includes(location.hostname)) {
     const beacon = document.createElement('script');
     beacon.type = 'module';
