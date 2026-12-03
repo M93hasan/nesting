@@ -356,7 +356,7 @@ async function handleApi(request,env){
   if(path==='/api/auth/google-config'&&request.method==='GET')return json({clientId:GOOGLE_CLIENT_ID});
   if(request.method!=='GET'&&!sameOrigin(request))return json({error:'Geçersiz istek.'},403);
 
-  const aiReply=await handleAiRoutes(request,env,path,{json,sessionUser});
+  const aiReply=await handleAiRoutes(request,env,path,{json,sessionUser,cookieToken});
   if(aiReply)return aiReply;
 
   // Read-only published design. This does not override existing appearance or nesting data.
