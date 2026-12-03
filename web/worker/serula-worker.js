@@ -177,6 +177,14 @@ async function ensureSchema(env){
       FOREIGN KEY (export_id) REFERENCES export_files(id) ON DELETE CASCADE
     )`),
     env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_export_file_chunks_export ON export_file_chunks(export_id,kind,chunk_index)'),
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS export_authorization_receipts (
+      user_id INTEGER NOT NULL,
+      idempotency_key TEXT NOT NULL,
+      payload_hash TEXT NOT NULL,
+      export_id INTEGER NOT NULL,
+      PRIMARY KEY (user_id,idempotency_key),
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    )`),
     env.DB.prepare(`CREATE TABLE IF NOT EXISTS cloud_projects (
       user_id INTEGER PRIMARY KEY,
       label TEXT NOT NULL DEFAULT 'Serula Nesting En Temiz Hali',
@@ -374,7 +382,7 @@ async function handleApi(request,env){
   if(path==='/api/project/autosave'&&request.method==='GET')
     return getCloudProject(request,env,url,{sessionUser,json,readCloudProjectText});
   const exportReply=await handleExportRoutes(request,env,path,url,{
-    json,sessionUser,licenseExpired,body,encodeExportChunks,audit,publicUser,readExportText,
+    json,sessionUser,licenseExpired,body,encodeExportChunks,audit,publicUser,readExportText,sha256,
   });
   if(exportReply)return exportReply;
   const adminOverviewReply=await handleAdminOverviewRoutes(request,env,path,url,{

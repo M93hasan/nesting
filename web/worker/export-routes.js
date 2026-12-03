@@ -4,11 +4,13 @@
  * preserved from the original Cloudflare Worker handlers.
  */
 export async function handleExportRoutes(request,env,path,url,{
-  json,sessionUser,licenseExpired,body,encodeExportChunks,audit,publicUser,readExportText,
+  json,sessionUser,licenseExpired,body,encodeExportChunks,audit,publicUser,readExportText,sha256,
 }) {
   if(path==='/api/export/authorize'&&request.method==='POST'){
     const user=await sessionUser(request,env);if(!user)return json({error:'DXF indirmek için giriş yapmalısınız.'},401);
     if(licenseExpired(user))return json({error:'Lisans süreniz doldu. DXF indirmek için yöneticinizden lisans süresini uzatmasını isteyin.'},403);
+    const key=request.headers.get('Idempotency-Key');
+    if(key!==null&&!/^[A-Za-z0-9_-]{1,128}$/.test(key))return json({error:'Geçersiz dışa aktarma işlem anahtarı.'},400);
     const data=await body(request);
     const projectName=String(data.projectName||'').trim().slice(0,200);
     const sourceFileName=String(data.sourceFileName||'').trim().slice(0,255);
@@ -20,25 +22,44 @@ export async function handleExportRoutes(request,env,path,url,{
     const encodedDxf=encodeExportChunks(dxf),encodedProject=encodeExportChunks(projectJson);
     if(encodedDxf.byteSize>10*1024*1024)return json({error:'DXF dosyası bulut kaydı için 10 MiB sınırını aşıyor.'},413);
     if(encodedProject.byteSize>12*1024*1024)return json({error:'Proje kaydı bulut için 12 MiB sınırını aşıyor.'},413);
+    const payloadHash=key===null?null:await sha256(JSON.stringify([projectName,sourceFileName,fileName,dxf,projectJson]));
+    const successResponse=async(id)=>{
+      const fresh=await env.DB.prepare('SELECT u.id,u.email,u.name,u.role,u.nesting_credits,u.unlimited,l.started_at license_started_at,l.expires_at license_expires_at FROM users u LEFT JOIN user_licenses l ON l.user_id=u.id WHERE u.id=?').bind(user.id).first();
+      return json({ok:true,exportId:id,user:publicUser(fresh)});
+    };
+    const replay=async()=>{
+      if(key===null)return;
+      const receipt=await env.DB.prepare('SELECT payload_hash,export_id FROM export_authorization_receipts WHERE user_id=? AND idempotency_key=?')
+        .bind(user.id,key).first();
+      if(!receipt)return;
+      if(receipt.payload_hash!==payloadHash)return json({error:'Bu işlem anahtarı farklı bir dışa aktarma için kullanıldı.'},409);
+      return successResponse(receipt.export_id);
+    };
+    const previous=await replay();
+    if(previous)return previous;
     // A random safe integer lets every insert share the same ID in one D1
     // transaction. The database trigger checks/debits credits and writes history.
     const bytes=crypto.getRandomValues(new Uint32Array(2));
     const exportId=(bytes[0]&0x1fffff)*4294967296+bytes[1]||1;
     try{
       await env.DB.batch([
+        // A competing request must fail before reaching the export charge trigger.
+        ...(key===null?[]:[env.DB.prepare('INSERT INTO export_authorization_receipts(user_id,idempotency_key,payload_hash,export_id) VALUES(?,?,?,?)')
+          .bind(user.id,key,payloadHash,exportId)]),
         env.DB.prepare('INSERT INTO export_files(id,user_id,project_name,source_file_name,file_name,dxf_text,project_json,byte_size) VALUES(?,?,?,?,?,?,?,?)')
           .bind(exportId,user.id,projectName,sourceFileName,fileName,'',null,encodedDxf.byteSize),
         ...encodedDxf.chunks.map((chunk,index)=>env.DB.prepare('INSERT INTO export_file_chunks(export_id,kind,chunk_index,data) VALUES(?,?,?,?)').bind(exportId,'dxf',index,chunk)),
         ...encodedProject.chunks.map((chunk,index)=>env.DB.prepare('INSERT INTO export_file_chunks(export_id,kind,chunk_index,data) VALUES(?,?,?,?)').bind(exportId,'project',index,chunk))
       ]);
     }catch(error){
+      const committed=await replay();
+      if(committed)return committed;
       if(String(error).includes('serula_no_credits'))return json({error:'Nesting hakkınız kalmadı. Admin yeni hak verebilir.'},402);
       await audit(env,'export_save_failed',{actorType:'user',actorUserId:user.id,targetUserId:user.id,detail:fileName,success:false});
       return json({error:'DXF buluta kaydedilemedi. Hak düşülmedi. Lütfen yeniden deneyin.'},500);
     }
-    const fresh=await env.DB.prepare('SELECT u.id,u.email,u.name,u.role,u.nesting_credits,u.unlimited,l.started_at license_started_at,l.expires_at license_expires_at FROM users u LEFT JOIN user_licenses l ON l.user_id=u.id WHERE u.id=?').bind(user.id).first();
     await audit(env,'export_saved',{actorType:'user',actorUserId:user.id,targetUserId:user.id,detail:fileName});
-    return json({ok:true,exportId,user:publicUser(fresh)});
+    return successResponse(exportId);
   }
   if(path==='/api/exports'&&request.method==='GET'){
     const user=await sessionUser(request,env);if(!user)return json({error:'Geçmişi görmek için giriş yapmalısınız.'},401);
