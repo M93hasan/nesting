@@ -32,9 +32,9 @@ export default function WorkspaceInfoDialog({info,doc,unit,length,setUnit,onClos
           <LanguageSelect/>
         </section>
         <section className="about-card about-download">
-          <div className="about-card-heading"><span className="about-icon" aria-hidden="true">↓</span><div><h3>Windows PC sürümü</h3><p>Windows x64 için masaüstü uygulaması</p></div></div>
-          <a className="button download-button pc-installer-download" href="https://github.com/M93hasan/serula-nesting-pro-pc/releases/download/pc-v0.1.16/Serula-Nesting-Pro-PC-Setup.exe" download="Serula-Nesting-Pro-PC-Setup.exe" aria-label="Serula Nesting Pro PC 0.1.16 Windows kurulum dosyasını indir">İndir <span aria-hidden="true">↗</span></a>
-          <p className="muted about-file-note">Serula-Nesting-Pro-PC-Setup.exe · v0.1.16</p>
+          <div className="about-card-heading"><span className="about-icon" aria-hidden="true">↓</span><div><h3>Windows PC sürümü</h3><p>Windows 10/11 x64 · İnternet ve Microsoft Edge gerekir</p></div></div>
+          <a className="button download-button pc-installer-download" href="https://github.com/M93hasan/nesting/releases/download/pc-v0.1.19/Serula-Windows-x64.zip" download="Serula-Windows-x64.zip" aria-label="Serula Nesting Pro PC 0.1.19 Windows kurulum paketini indir">İndir <span aria-hidden="true">↗</span></a>
+          <p className="muted about-file-note">Serula-Windows-x64.zip · v0.1.19</p><p className="muted">ZIP dosyasını çıkarıp Serula-Kur.cmd ile kurabilir veya Serula.exe dosyasını doğrudan açabilirsiniz. İndirme için Serula veya GitHub hesabı gerekmez. İmzalanmamış paket Windows güvenlik uyarısı gösterebilir.</p>
         </section>
         <section className="about-card about-bridge">
           <div className="about-card-heading"><span className="about-icon" aria-hidden="true">↔</span><div><h3>Otomatik Aktarım Köprüsü</h3><p>CorelDRAW aktarımı için Windows yardımcı aracı</p></div></div>
