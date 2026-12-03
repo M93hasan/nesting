@@ -6,6 +6,8 @@ const userChatRoutes=readFileSync(new URL('../worker/user-chat-routes.js',import
 const adminOverviewRoutes=readFileSync(new URL('../worker/admin-overview-routes.js',import.meta.url),'utf8');
 const admin=readFileSync(new URL('../src/Admin.tsx',import.meta.url),'utf8');
 const app=readFileSync(new URL('../src/App.tsx',import.meta.url),'utf8');
+const infoDialog=readFileSync(new URL('../src/components/WorkspaceInfoDialog.tsx',import.meta.url),'utf8');
+const adminNavigation=readFileSync(new URL('../src/components/dashboard/admin-navigation.ts',import.meta.url),'utf8');
 const main=readFileSync(new URL('../src/main.tsx',import.meta.url),'utf8');
 const supportChat=readFileSync(new URL('../src/components/SupportChat.tsx',import.meta.url),'utf8');
 const layoutCss=readFileSync(new URL('../src/layout.css',import.meta.url),'utf8');
@@ -22,9 +24,11 @@ test('persistent live support schema and APIs stay wired',()=>{
 });
 
 test('contact and admin support UIs remain connected',()=>{
-  expect(app).toContain("import SupportChat from './components/SupportChat'");
-  expect(app).toContain('<SupportChat/>');
-  expect(admin).toContain("label:'Canlı Destek'");
+  expect(app).toContain('<WorkspaceInfoDialog');
+  expect(infoDialog).toContain("import SupportChat from './SupportChat'");
+  expect(infoDialog).toContain('<SupportChat/>');
+  expect(admin).toContain('nav.map(');
+  expect(adminNavigation).toContain("label:'Canlı Destek'");
   expect(admin).toContain('Çevrim içi');
   expect(admin).toContain('Kullanıcıyı sil');
   expect(admin).toContain('admin-presence-tick');
