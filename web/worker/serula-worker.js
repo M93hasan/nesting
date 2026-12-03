@@ -409,6 +409,13 @@ export default {
 async fetch(request,env){
   const url=new URL(request.url);
   if(url.pathname.startsWith('/api/'))return handleApi(request,env);
+  if(/^\/(privacy-policy|terms-of-service)\/?$/.test(url.pathname)){
+    if(!['GET','HEAD'].includes(request.method))return new Response(null,{status:405,headers:{Allow:'GET, HEAD'}});
+    url.pathname=url.pathname.replace(/\/$/,'')+'.html';
+    const page=await env.ASSETS.fetch(new Request(url,request));
+    const headers=new Headers(page.headers);headers.set('Cache-Control','no-cache');
+    return new Response(page.body,{status:page.status,headers});
+  }
   let decodedPath=url.pathname;try{decodedPath=decodeURIComponent(url.pathname)}catch{}
   if(decodedPath.startsWith('/examples/test klasoru dxf/')){
     await ensureSchema(env);
