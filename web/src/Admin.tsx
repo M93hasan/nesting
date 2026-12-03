@@ -1,3 +1,8 @@
+import Empty from './components/dashboard/AdminEmpty';
+import AdminHistory from './components/dashboard/AdminHistory';
+import AdminLogs,{type AuditLog} from './components/dashboard/AdminLogs';
+import AdminSystem,{type Health} from './components/dashboard/AdminSystem';
+import {nav,settingsSearchItems,normalizeSearch,type SearchItem,type Section} from './components/dashboard/admin-navigation';
 import './admin-compact-controls.css';
 import DesignStudio from './components/DesignStudio';
 import {useEffect,useMemo,useRef,useState} from 'react';
@@ -7,56 +12,15 @@ import {RegistrationChart} from './components/dashboard/RegistrationChart';
 import {LanguageSelect,localeTag,useI18n} from './i18n';
 import {filterHistory,historyCsv,parseCredits,validAdminSettings,type AdminHistoryRow} from './adminControls';
 
-type Section='overview'|'users'|'messages'|'roles'|'user-settings'|'defaults'|'history'|'logs'|'system';
 type UserStatusFilter='all'|'online'|'offline';
 type UserSort='name'|'credits'|'recent';
 
-const nav:{id:Section;label:string;icon:string}[]=[
-  {id:'overview',label:'Genel Bakış',icon:'⌂'},
-  {id:'users',label:'Kullanıcılar',icon:'◎'},
-  {id:'messages',label:'Canlı Destek',icon:'✉'},
-  {id:'roles',label:'Roller ve Yetkiler',icon:'◆'},
-  {id:'user-settings',label:'Kullanıcı Ayarları',icon:'⚙'},
-  {id:'defaults',label:'Sistem Varsayılanları',icon:'◫'},{id:'history',label:'İşlem Geçmişi',icon:'↺'},
-  {id:'logs',label:'Sistem Logları',icon:'≡'},
-  {id:'system',label:'Sistem Bilgisi',icon:'ⓘ'},
-];
-
-type SearchItem={section:Section;label:string;keywords?:string;field?:string};
-const settingsSearchItems:SearchItem[]=[
-  ...nav.map(({id,label})=>({section:id,label})),
-  {section:'users',label:'Kullanıcı arama ve filtreler',keywords:'isim e-posta rol çevrim içi'},
-  {section:'users',label:'Lisans ve kullanım hakları',keywords:'kota süre sınırsız'},
-  {section:'users',label:'CorelDRAW, Test DXF ve şifre sıfırlama',keywords:'yetki parola'},
-  {section:'user-settings',label:'Kullanıcı seçimi',keywords:'kullanıcı ara isim e-posta',field:'user-lookup'},
-  {section:'user-settings',label:'Malzeme genişliği – kullanıcı',keywords:'mm',field:'user-width'},
-  {section:'user-settings',label:'Parça aralığı – kullanıcı',keywords:'mesafe clearance mm',field:'user-clearance'},
-  {section:'user-settings',label:'Rotasyon – kullanıcı',keywords:'döndürme açı',field:'user-rotation'},
-  {section:'user-settings',label:'Malzeme tipi – kullanıcı',keywords:'rulo plaka',field:'user-material'},
-  {section:'user-settings',label:'Başlangıç yönü – kullanıcı',keywords:'sağ alt sağ üst köşe',field:'user-corner'},
-  {section:'user-settings',label:'Solver profili – kullanıcı',keywords:'çözüm hızlı standart',field:'user-solver'},
-  {section:'user-settings',label:'Uzaktan destek ve ekran bağlantısı',keywords:'ekrana bağlan'},
-  {section:'defaults',label:'Malzeme genişliği – sistem',keywords:'varsayılan mm',field:'system-width'},
-  {section:'defaults',label:'Parça aralığı – sistem',keywords:'varsayılan mesafe clearance',field:'system-clearance'},
-  {section:'defaults',label:'Rotasyon – sistem',keywords:'varsayılan döndürme',field:'system-rotation'},
-  {section:'defaults',label:'Malzeme tipi – sistem',keywords:'varsayılan rulo plaka',field:'system-material'},
-  {section:'defaults',label:'Solver profili – sistem',keywords:'varsayılan hızlı',field:'system-solver'},
-  {section:'history',label:'Proje veya kullanıcı geçmişi arama',keywords:'işlem csv'},
-  {section:'logs',label:'Sistem işlem logları',keywords:'hata denetim'}
-];
-const normalizeSearch=(value:string)=>value.toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i').trim();
-
-function Empty({title,children}:{title:string;children:string}){
-  return <div className="admin-empty"><strong>{title}</strong><p>{children}</p></div>;
-}
 function Metric({label,value,detail,icon}:{label:string;value:string;detail:string;icon:string}){
   return <article className="admin-metric"><span className="admin-metric-icon" aria-hidden="true">{icon}</span><span>{label}</span><strong>{value}</strong><small>{detail}</small></article>;
 }
 
 type AdminUser={id:number;email:string;name:string;role:string;credits:number;unlimited:boolean;testDxfEnabled?:boolean;corelTransferEnabled?:boolean;authProvider?:string;emailVerified?:boolean;suspended?:boolean;licenseStartedAt?:string|null;licenseExpiresAt?:string|null;licenseExpired?:boolean;createdAt?:string;lastLoginAt?:string;lastSeen?:string|null;online?:boolean};
 type AdminSettings={startCorner?:'right-top'|'right-bottom';materialWidthMm:number;clearanceMm:number;marginMm:number;rotation:'fixed'|'half'|'free';materialType:'roll'|'sheet';solverPreset:'standard'|'fast'};
-type AuditLog={id:number;actorType:string;actorEmail:string;targetEmail:string;action:string;detail:string;success:boolean;createdAt:string};
-type Health={adminApi:boolean;auth:boolean;userStore:boolean};
 type SupportSession={id:number;status:'pending'|'approved'|'declined'|'ended'|'expired';mode?:'settings'|'screen';expiresAt?:string;createdAt?:string;approvedAt?:string;endedAt?:string;offer?:RTCSessionDescriptionInit|null;answer?:RTCSessionDescriptionInit|null};
 type ChatSummary={userId:number;email:string;name:string;lastMessageAt?:string|null;unread:number;lastSeen?:string|null;online:boolean};
 type ChatMessage={id:number;sender:'user'|'admin';body:string;createdAt:string;readAt?:string|null};
@@ -611,34 +575,11 @@ export default function Admin({allowedEmail,clientId,skipAuth=false,mobileMode=f
           <div className="admin-save-row"><small>Kullanıcıya özel ayar yoksa bu değerler kullanılır.</small><button className="primary" onClick={()=>void saveSystemSettings()} disabled={adminBusy==='system-settings'}>{adminBusy==='system-settings'?'Kaydediliyor…':'Kaydet'}</button></div>
         </section>}
 
-        {section==='history'&&<section className="admin-card">
-          <div className="admin-card-head"><div><h2>İşlem Geçmişi</h2><p>Son {historyDays} günün kayıtlı yerleştirme ve dışa aktarma hareketleri.</p></div><div className="admin-save-row"><button type="button" onClick={()=>void loadHistory(historyDays)} disabled={historyLoading}>↻ Yenile</button><button type="button" onClick={exportHistory} disabled={!filteredHistory.length||historyLoading}>Dışa aktar (CSV)</button></div></div>
-          <div className="admin-toolbar"><input aria-label="Geçmişte ara" placeholder="Proje veya kullanıcı ara…" value={historySearch} onChange={e=>setHistorySearch(e.target.value)}/><select aria-label="Geçmiş tarih aralığı" value={historyDays} onChange={e=>setHistoryDays(Number(e.target.value) as 7|30)}><option value={7}>Son 7 gün</option><option value={30}>Son 30 gün</option></select></div>
-          {historyError&&<p role="alert" className="field-error">{historyError}</p>}
-          <p className="admin-history-count" role="status">{historyLoading?'Geçmiş yükleniyor…':filteredHistory.length+' / '+historyRows.length+' işlem görüntüleniyor'}</p>
-          {historyLoading?<Empty title="Geçmiş yükleniyor">İşlemler sunucudan alınıyor.</Empty>:filteredHistory.length?
-            <div className="admin-table" role="table" aria-label="Yerleştirme geçmişi">
-              <div className="admin-table-head" role="row"><span role="columnheader">Tarih</span><span role="columnheader">Kullanıcı</span><span role="columnheader">Proje</span><span role="columnheader">Kaynak</span><span role="columnheader">Hak</span></div>
-              {filteredHistory.map(entry=><div className="admin-user-row" role="row" key={entry.id}>
-                <span role="cell">{new Date(entry.createdAt).toLocaleString(localeTag(locale))}</span>
-                <span role="cell"><strong>{entry.name||entry.email}</strong><small>{entry.email}</small></span>
-                <span role="cell">{entry.projectName||'İsimsiz proje'}</span>
-                <span role="cell">{entry.sourceFileName||'—'}</span>
-                <span role="cell">{entry.usedCredit}</span>
-              </div>)}
-            </div>:<Empty title="İşlem bulunamadı">Seçilen tarih aralığında kayıtlı işlem yok.</Empty>}
-        </section>}
+        {section==='history'&&<AdminHistory historyDays={historyDays} historyLoading={historyLoading} historySearch={historySearch} historyError={historyError} filteredHistory={filteredHistory} historyCount={historyRows.length} locale={locale} loadHistory={loadHistory} exportHistory={exportHistory} setHistorySearch={setHistorySearch} setHistoryDays={setHistoryDays}/>}
 
-        {section==='logs'&&<section className="admin-card">
-          <div className="admin-card-head"><div><h2>Sistem Logları</h2><p>Giriş, yerleştirme, dışa aktarma ve yönetim işlemleri.</p></div><button onClick={()=>void loadLogs()}>↻ Yenile</button></div>
-          {usersError&&<p className="field-error" role="alert">{usersError}</p>}
-          <div className="admin-log-window">{logs.length?logs.map(log=><div className="admin-log-row" key={log.id}><time>{new Date(log.createdAt).toLocaleString(localeTag(locale))}</time><strong>{log.action}</strong><span>{log.actorEmail||log.actorType}{log.targetEmail?' → '+log.targetEmail:''}</span>{log.detail&&<small>{log.detail}</small>}<b>{log.success?'Başarılı':'Hata'}</b></div>):<span>Henüz sistem logu yok.</span>}</div>
-        </section>}
+        {section==='logs'&&<AdminLogs logs={logs} usersError={usersError} loadLogs={loadLogs} locale={locale}/>}
 
-        {section==='system'&&<section className="admin-grid-two">
-          <article className="admin-card"><h2>Uygulama</h2><dl className="admin-status-list"><div><dt>Ürün</dt><dd>Serula Nesting</dd></div><div><dt>Sürüm</dt><dd>v{packageInfo.version}</dd></div><div><dt>Yönetim yolu</dt><dd>{adminPath}</dd></div><div><dt>Dağıtım</dt><dd>Cloudflare</dd></div></dl></article>
-          <article className="admin-card"><div className="admin-card-head"><h2>Güvenlik</h2><button onClick={()=>void loadHealth()}>Kontrol et</button></div><dl className="admin-status-list"><div><dt>Yönetici API</dt><dd className={health?.adminApi?'status-ok':'status-error'}>{health?.adminApi?'Aktif':health?'Hata':'Kontrol ediliyor'}</dd></div><div><dt>Kimlik doğrulama</dt><dd className={health?.auth?'status-ok':'status-error'}>{health?.auth?'Aktif':health?'Hata':'Kontrol ediliyor'}</dd></div><div><dt>Kalıcı kullanıcı deposu</dt><dd className={health?.userStore?'status-ok':'status-error'}>{health?.userStore?'Aktif':health?'Hata':'Kontrol ediliyor'}</dd></div></dl></article>
-        </section>}
+        {section==='system'&&<AdminSystem adminPath={adminPath} health={health} loadHealth={loadHealth}/>}
         <footer className="sd-attribution"><span>Serula Yönetim</span><a href="https://shadcndashboard.dev/" target="_blank" rel="noopener noreferrer">Shadcn Dashboard</a></footer>
       </main>
     </div>

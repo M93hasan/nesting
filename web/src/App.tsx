@@ -1,3 +1,4 @@
+import WorkspaceStatusBar from './components/WorkspaceStatusBar';
 import {renderZoneCss} from './components/design-zone-styles';
 import {DesignBlocks} from './components/design-blocks';
 import './components/design-blocks.css';
@@ -31,7 +32,7 @@ import type { ImportReview } from './import/sparrow';
 import Workspace,{colors} from './components/Workspace';
 import Modal from './components/Modal';
 import SelectionControls from './components/SelectionControls';
-import SupportChat from './components/SupportChat';
+import WorkspaceInfoDialog,{type WorkspaceInfo} from './components/WorkspaceInfoDialog';
 import ExportHistory from './components/ExportHistory';
 import { AuthGateCadAuthorization } from './infrastructure/cad/AuthGateCadAuthorization';
 import { authorizeCadExport } from './application/use-cases/AuthorizeCadExport';
@@ -39,7 +40,6 @@ import {displayLength,unitScale,type DisplayUnit} from './units';
 import {selectionBounds,type GeometryEdit} from './geometry/manipulate';
 import {isEditableTarget,preparationShortcut} from './geometry/gestures';
 import {applySeriesMultiplier,copyRefsFor,documentPlacements,duplicateCopies,mirrorPlacements,removeCopies,rotatePlacements,rotateToNextOrientation,setPlacementAngles,releasePlacementAngleLocks,movePlacements,placementLayoutsEqual,syncQuantity,updatePlacements,withDocumentPlacements,type CopyRef} from './geometry/placements';
-import {LanguageSelect} from './i18n';
 import {productionTotals} from './geometry/production';
 import { DEFAULT_ROTATIONS, validRotationRule, normalizedRotationRule, rotationValue, validQuantity, displayedPieceCount } from './domain/project/editorRules';
 import { hasInvalidNestingSettings, reconcileExpandedSeries, withMaterialType } from './domain/project/nestingDocumentRules';
@@ -77,7 +77,7 @@ export default function App({initialDocument=emptyProject(),initialError='',load
   useEffect(()=>{try{localStorage.setItem('serula-units',unit);}catch{/* Görüntü birimleri work without persistence. */}},[unit]);
   const factor=unitScale(unit),length=(mm:number)=>(mm/factor).toLocaleString(undefined,{maximumFractionDigits:unit==='mm'?2:4});
   const inputLength=(mm:number)=>Number.isFinite(mm)?displayLength(mm,unit):'';
-  const [panel,setPanel]=useState(true),[info,setInfo]=useState<'admin'|'about'|'contact'|'help'>(),[historyOpen,setHistoryOpen]=useState(false);
+  const [panel,setPanel]=useState(true),[info,setInfo]=useState<WorkspaceInfo>(),[historyOpen,setHistoryOpen]=useState(false);
   const [testDxfBusy,setTestDxfBusy]=useState('');
   const {testDxfOpen,setTestDxfOpen,testDxfFiles,testDxfAllowed,transferAccess}=useCadAccess();
   const [files,setFiles]=useState<{name:string;text:string}[]>(),[scale,setScale]=useState(1),[review,setReview]=useState<ImportReview>();
@@ -761,28 +761,13 @@ export default function App({initialDocument=emptyProject(),initialError='',load
       </aside>
 
     </main>
-    <footer className="statusbar"><DesignBlocks region="actions" blocks={activeDesign?.blocks}/><div className="run-controls"><span id="compression-tooltip" role="tooltip" className="compression-tooltip"><strong>Sıkıştırmaya geç</strong>Keşfi bitir ve en iyi yerleşimi sıkıştır.</span>{running&&<><button className="run-button stop-button" onClick={solver.stop}>Durdur</button>{solver.canSkip&&(solver.state==='Initializing'||solver.state==='Running'&&solver.phase==='Exploration')&&<button className="run-button skip-compression" aria-label="Sıkıştırmaya geç" disabled={solver.state!=='Running'||solver.skipping||!solver.result} aria-describedby="compression-tooltip" onClick={solver.skipToCompression}><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M3 5v14l9-7zM12 5v14l9-7z"/></svg></button>}</>}
-      <button className="run-button reference-launch" onClick={requestPlacement}><svg className="launch-rocket" aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="currentColor"><path d="M5 13c0-5.088 2.903-9.436 7-11.182C16.097 3.564 19 7.912 19 13c0 .823-.076 1.626-.22 2.403l1.94 1.832a.5.5 0 0 1 .095.603l-2.495 4.575a.5.5 0 0 1-.793.114l-2.234-2.234a1 1 0 0 0-.707-.293H9.414a1 1 0 0 0-.707.293l-2.234 2.234a.5.5 0 0 1-.793-.114l-2.495-4.575a.5.5 0 0 1 .095-.603l1.94-1.832A12.5 12.5 0 0 1 5 13Zm1.476 6.696.817-.817A3 3 0 0 1 9.414 18h5.172a3 3 0 0 1 2.121.879l.817.817.982-1.8-1.1-1.04a2 2 0 0 1-.593-1.82c.124-.664.187-1.345.187-2.036 0-3.87-1.995-7.3-5-8.96C8.995 5.7 7 9.13 7 13c0 .691.063 1.372.187 2.037a2 2 0 0 1-.593 1.82l-1.1 1.039.982 1.8ZM12 13a2 2 0 1 1 0-4 2 2 0 0 1 0 4Z"/></svg><span>{editableHeadings?.runButton?.text??(result?'Yeniden yerleştir':'Parçaları yerleştir')}</span></button></div>
-      <div className="run-status"><span className="status-symbol" aria-hidden="true"><i className={running||busy?'active':undefined}/></span><span role="status" className="run-state"><span>{busy?'Girdiler kontrol ediliyor':loadingExample?'Örnek yükleniyor…':solver.state==='Running'&&solver.phase?(solver.skipping?'Geçiliyor…':solver.phase):solver.state}</span>{(running||solver.state==='Complete'||solver.state==='Stopped')&&<span className="run-elapsed">{solver.elapsed.toFixed(1)} s</span>}</span>{solver.workers&&<small className="worker-status" title={solver.workers.reason} data-worker-count={solver.workers.actual}>{`${solver.workers.actual} çözücü işçisi`}{solver.workers.requested?` / ${solver.workers.requested} istendi`:' · otomatik'}{solver.workers.reason&&' · yedek'}</small>}</div>
-      <div className="metrics"><span>{doc.settings.materialType==='sheet'?'Kullanılan plaka':showingLive?'En iyi geçerli uzunluk':'Kullanılan uzunluk'} <strong>{result?(doc.settings.materialType==='sheet'?String(result.sheetCount??1):`${length(result.usedLengthMm)} ${unit}`):'—'}</strong></span><span>Malzeme verimliliği <strong>{result?`${utilization.toFixed(2)}%`:'—'}</strong></span><span>Fire <strong>{result?`${waste.toFixed(2)}%`:'—'}</strong></span>{improvement&&doc.settings.materialType!=='sheet'&&<span title="Keşif: ilk geçerli uzunluktan azalma. Sıkıştırma: en iyi keşif uzunluğundan ek azalma.">İyileştirme keşfet / sıkıştır <strong>{improvement.explore.toFixed(1)}% / {improvement.compress.toFixed(1)}%</strong></span>}</div>
-      <div className="export-actions"><div className="corel-transfer-control">
-          <button type="button" disabled={busy} className="download-button corel-transfer-button" title="CorelDRAW'a dosya indirmeden aktar; Windows Serula Bridge gerekir" onClick={()=>void transferLayout('corel')}>
-            <img className="corel-transfer-logo" src={`${import.meta.env.BASE_URL}corel-button-logo.svg`} width="24" height="24" alt="" aria-hidden="true"/>
-            <span>{editableHeadings?.corelButton?.text??"CorelDRAW'a Aktar"}</span>
-          </button>
-          {bridgeInstallPrompt&&<div className="corel-bridge-prompt" role="alert">
-            <strong>Serula Bridge bağlantısı kurulamadı</strong>
-            <p>Köprü eksik veya çalışmıyor olabilir. Kurulumu çalıştırın, ardından CorelDRAW'a Aktar düğmesine yeniden basın. Köprü çalışıyorsa Chrome'un yerel ağ erişim iznini kontrol edin.</p>
-            <div className="corel-bridge-prompt-actions">
-              <a className="button" download="Serula-Kur.cmd" href={`${import.meta.env.BASE_URL}downloads/Serula-Kur.cmd`}>Köprüyü Kur / Onar (.cmd)</a>
-              <a href="http://127.0.0.1:43842/health" target="_blank" rel="noopener noreferrer">Bağlantıyı kontrol et</a>
-              <button type="button" onClick={()=>setBridgeInstallPrompt(false)}>Kapat</button>
-            </div>
-          </div>}
-        </div>
-        <span className="download-control" tabIndex={exportBlockedReason?0:undefined} aria-describedby={exportBlockedReason?'download-tooltip':undefined}><button disabled={!!exportBlockedReason} className="download-button" onClick={()=>void exportLayout()}><svg className="download-button__icon" aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M12 3v11m0 0 4-4m-4 4-4-4M5 17v2a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg><span>{editableHeadings?.downloadButton?.text??'DXF İndir'}</span></button>{exportBlockedReason&&<span id="download-tooltip" role="tooltip" className="compression-tooltip">{exportBlockedReason}</span>}</span></div>
-
-    </footer>
+    <WorkspaceStatusBar blocks={activeDesign?.blocks} editableHeadings={editableHeadings}
+      running={running} busy={busy} loadingExample={loadingExample} solver={solver}
+      requestPlacement={requestPlacement} result={result} materialType={doc.settings.materialType}
+      showingLive={showingLive} length={length} unit={unit} utilization={utilization} waste={waste}
+      improvement={improvement} bridgeInstallPrompt={bridgeInstallPrompt} exportBlockedReason={exportBlockedReason}
+      onTransfer={()=>void transferLayout('corel')} onExport={()=>void exportLayout()}
+      onDismissBridgePrompt={()=>setBridgeInstallPrompt(false)}/>
     {historyOpen&&<ExportHistory onClose={()=>setHistoryOpen(false)} onOpen={async(name,projectText)=>{try{const saved=JSON.parse(projectText) as {serulaCloud?:{ui?:{unit?:string}}};const savedUnit=saved.serulaCloud?.ui?.unit;if(savedUnit==='mm'||savedUnit==='in')setUnit(savedUnit)}catch{}setHistoryOpen(false);await openFiles([new File([projectText],name,{type:'application/json'})],'project')}}/>}
     {files&&<Modal title="İçe aktarmayı gözden geçir" locked={busy} onClose={()=>{setFiles(undefined);setReview(undefined);setError('');}}><p>{files.map(f=>f.name).join(', ')}</p><p className="muted">{fileIntent==='project'?'Proje dosyaları tüm işi geri yükler. Çizim dosyaları şekil olarak eklenebilir.':'SVG, DXF ve instance JSON şekil ekler. Kaydedilmiş proje tüm işi geri yükler.'}</p>
       {!review?.replace&&<><label>Bir çizim birimi<select value={scale} disabled={busy} onChange={e=>{setScale(Number(e.target.value));setPreviewStale(true);}}><option value="1">1 mm</option><option value="25.4">1 inç · 25.4 mm</option></select></label><p className="muted">Fiziksel SVG ölçüleri ve tanınan DXF birimleri korunur. Birimsiz çizimler seçilen ölçeği kullanır.</p></>}
@@ -808,33 +793,6 @@ export default function App({initialDocument=emptyProject(),initialError='',load
     </Modal>}
     {nameDialog&&<Modal title={nameDialog==='new'?'Yeni proje':'Projeyi yeniden adlandır'} onClose={()=>setNameDialog(undefined)}><form onSubmit={e=>{e.preventDefault();const name=projectName.trim();if(!name)return;if(nameDialog==='new')requestProject({document:emptyProject(name),saved:true});else if(name!==doc.name)commit({...doc,name},false);setNameDialog(undefined);}}><label>Proje adı<input autoFocus onFocus={e=>e.currentTarget.select()} required maxLength={200} value={projectName} onChange={e=>setProjectAd(e.target.value)}/></label><div className="modal-actions"><button type="button" onClick={()=>setNameDialog(undefined)}>İptal</button><button className="primary" disabled={!projectName.trim()}>{nameDialog==='new'?'Proje oluştur':'Yeniden adlandır'}</button></div></form></Modal>}
     {pendingProject&&<Modal title="Projeyi değiştir" locked={busy} onClose={()=>setPendingProject(undefined)}><p><strong>{pendingProject.document.name}</strong> açıldığında mevcut <strong>{doc.name}</strong> projesi değiştirilecek.</p><p className="muted">İsterseniz mevcut yerleşimi önce DXF olarak indirin.</p>{polygon&&<p>DXF indirmeden önce çizimi tamamlayın veya iptal edin.</p>}{error&&<p role="alert" className="field-error">{error}</p>}<div className="project-switch-actions"><button className="primary" disabled={busy||invalidSettings||!!polygon} onClick={async()=>{if(await exportLayout())switchProject(pendingProject);}}>DXF indir ve geç</button><button className="discard-project" disabled={busy} onClick={()=>switchProject(pendingProject)}>İndirmeden geç</button><button className="text-button" disabled={busy} onClick={()=>setPendingProject(undefined)}>İptal</button></div></Modal>}
-    {info&&<Modal title={info==='admin'?'Yönetim Paneli':info==='about'?'Serula Nesting Hakkında':info==='contact'?'İletişim':'Kısayollar ve formatlar'} onClose={()=>setInfo(undefined)}>
-      {info==='admin'?<><p>Serula Nesting yönetim alanı.</p><div className="admin-panel"><h2>Sistem durumu</h2><p><strong>Proje:</strong> {doc.name}</p><p><strong>Parça türü:</strong> {doc.parts.length}</p><p><strong>Toplam parça:</strong> {displayedPieceCount(doc.parts)}</p><p><strong>Malzeme:</strong> {(doc.settings.materialType??'roll')==='sheet'?'Plaka':'Rulo'}</p><h2>Etkin yerleşim ayarları</h2><p><strong>Genişlik:</strong> {length(doc.settings.materialWidthMm)} {unit}</p>{(doc.settings.materialType??'roll')==='sheet'&&<p><strong>Plaka uzunluğu:</strong> {length(doc.settings.materialLengthMm??0)} {unit}</p>}<p><strong>Parça aralığı:</strong> {length(doc.settings.clearanceMm)} {unit}</p><p className="muted">Kullanıcı/rol yetkilendirmesi için sunucu tarafı kimlik doğrulama ve kalıcı kullanıcı veritabanı gerekir. Bu statik istemcide güvenli kullanıcı yetkisi taklit edilmez.</p></div></>:info==='about'?<div className="about-layout">
-        <section className="about-overview">
-          <div className="about-kicker">SERULA · NESTING STUDIO</div>
-          <h2>Serula Nesting Pro</h2>
-          <p>DXF parçalarını rulo veya plaka malzeme üzerine verimli biçimde yerleştirmek için geliştirilen web tabanlı 2B yerleştirme uygulaması.</p>
-          <p>Ayakkabı üretimi, suni deri, tekstil, lazer kesim ve CNC süreçlerinde malzeme kaybını azaltmaya yardımcı olur. İçe aktarılan parçaların gerçek ölçüleri korunur; ebatlar otomatik olarak değiştirilmez.</p>
-          <p className="muted">Yerleştirme motoru düzensiz şekilleri değerlendirerek kullanılabilir alanı daha verimli kullanmaya çalışır. Proje aktif olarak geliştirilmektedir.</p>
-          <p className="about-developer"><strong>Geliştirici</strong><span>Muhammet Hasanoğlu</span></p>
-        </section>
-        <section className="about-card about-preferences">
-          <h3>Tercihler</h3>
-          <label>Görüntü birimleri<select value={unit} onChange={e=>setUnit(e.target.value as DisplayUnit)}><option value="mm">Milimetre</option><option value="in">İnç</option></select></label>
-          
-          <LanguageSelect/>
-        </section>
-        <section className="about-card about-download">
-          <div className="about-card-heading"><span className="about-icon" aria-hidden="true">↓</span><div><h3>Windows PC sürümü</h3><p>Windows x64 için masaüstü uygulaması</p></div></div>
-          <a className="button download-button pc-installer-download" href="https://github.com/M93hasan/serula-nesting-pro-pc/releases/download/pc-v0.1.16/Serula-Nesting-Pro-PC-Setup.exe" download="Serula-Nesting-Pro-PC-Setup.exe" aria-label="Serula Nesting Pro PC 0.1.16 Windows kurulum dosyasını indir">İndir <span aria-hidden="true">↗</span></a>
-          <p className="muted about-file-note">Serula-Nesting-Pro-PC-Setup.exe · v0.1.16</p>
-        </section>
-        <section className="about-card about-bridge">
-          <div className="about-card-heading"><span className="about-icon" aria-hidden="true">↔</span><div><h3>Otomatik Aktarım Köprüsü</h3><p>CorelDRAW aktarımı için Windows yardımcı aracı</p></div></div>
-          <p>Serula Bridge'i kurun. Köprü Windows açılışında çalışır. Aktarım sonrasında DXF ölçülerini kontrol edin.</p>
-          <a className="serula-bridge-download" href={`${import.meta.env.BASE_URL}downloads/Serula-Kur.cmd`} download="Serula-Kur.cmd"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg><span>Windows köprüsünü indir</span></a>
-        </section>
-      </div>:info==='contact'?<><h2>İletişim</h2><p>Serula Nesting ile ilgili destek, öneri ve iş birliği için bize ulaşabilirsiniz.</p><div className="contact-links"><a href="mailto:m93hasan@gmail.com"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/></svg>m93hasan@gmail.com</a><a href="tel:+905393480622">☎ +90 539 348 06 22</a></div><SupportChat/></>:<><h2>Hazırlık kısayolları</h2><p><kbd>R</kbd> izin verilen yönler arasında geçiş yapar. <kbd>⌘/Ctrl+D</kbd> seçimin bir kopyasını ekler. <kbd>⌫</kbd> seçili kopyayı kaldırır. <kbd>+</kbd> veya <kbd>=</kbd> adedi artırır; <kbd>−</kbd> veya <kbd>_</kbd> azaltır.</p><p>Kısayollar çalışma alanı veya düzenlenebilir olmayan bir kontrol odaktayken çalışır. Adet değişiklikleri 500 kopyalık proje sınırı içinde tutulur.</p><p>SVG, DXF ve PLT/HP-GL dosyalarındaki desteklenen kapalı konturlar içe aktarılır. Açık veya geçersiz konturlar içe aktarma sırasında bildirilir.</p><p>DXF dosyalarında çizgi, yay, daire, elips, çoklu çizgi ve desteklenen eğri konturları işlenir. PLT/HP-GL dosyalarında PU/PD/PA/PR çizimleri, yaylar ve daireler gerçek çizici ölçüsüyle içe aktarılır. Katmanlar DXF önizlemesinde seçilebilir.</p><p>İç boşluklar korunur. Parça aralığı parçalar arasındaki boşluktur; kesim kerfi değildir.</p></>}
-      <div className="modal-actions"><button onClick={()=>setInfo(undefined)}>Kapat</button></div></Modal>}
+    {info&&<WorkspaceInfoDialog info={info} doc={doc} unit={unit} length={length} setUnit={setUnit} onClose={()=>setInfo(undefined)}/>}
   </div>;
 }
