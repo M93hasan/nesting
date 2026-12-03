@@ -24,6 +24,7 @@ export default function WorkspaceInfoDialog({info,doc,unit,length,setUnit,onClos
           <p>Ayakkabı üretimi, suni deri, tekstil, lazer kesim ve CNC süreçlerinde malzeme kaybını azaltmaya yardımcı olur. İçe aktarılan parçaların gerçek ölçüleri korunur; ebatlar otomatik olarak değiştirilmez.</p>
           <p className="muted">Yerleştirme motoru düzensiz şekilleri değerlendirerek kullanılabilir alanı daha verimli kullanmaya çalışır. Proje aktif olarak geliştirilmektedir.</p>
           <p className="about-developer"><strong>Geliştirici</strong><span>Muhammet Hasanoğlu</span></p>
+          <p className="muted"><a href="https://serula.site/privacy-policy" target="_blank" rel="noopener noreferrer">Gizlilik Politikası</a> · <a href="https://serula.site/terms-of-service" target="_blank" rel="noopener noreferrer">Kullanım Koşulları</a></p>
         </section>
         <section className="about-card about-preferences">
           <h3>Tercihler</h3>
