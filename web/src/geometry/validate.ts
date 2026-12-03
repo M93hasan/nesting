@@ -145,6 +145,19 @@ export function validate(doc: Document, result: Result, serialized?: WorldPart[]
     }
     if(v.minClearanceMm!==null && v.minClearanceMm+RESULT_LINEAR_TOLERANCE_MM<doc.settings.clearanceMm) v.errors.push(`Minimum clearance is ${v.minClearanceMm} mm; requested ${doc.settings.clearanceMm} mm.`);
     v.status=v.errors.length?'failed':'passed';
+    if(v.status==='passed'&&doc.settings.materialType==='sheet'){
+      const length=doc.settings.materialLengthMm!;
+      const lastSheet=(result.sheetCount??1)-1;
+      const fromTop=doc.settings.startCorner==='right-top';
+      let remnant:number|undefined;
+      // Full-width strip at the edge opposite the starting corner.
+      for(const [index,box] of boxes.entries()){
+        if((result.placements[index].sheetIndex??0)!==lastSheet)continue;
+        const freeLength=fromTop?box[1]:length-box[3];
+        remnant=Math.min(remnant??length,freeLength);
+      }
+      if(remnant!==undefined)v.lastSheetRemnantLengthMm=Math.max(0,remnant);
+    }
   } catch(error) { v.errors.push(error instanceof Error?error.message:String(error)); }
   return v;
 }

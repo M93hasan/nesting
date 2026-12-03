@@ -269,6 +269,23 @@ it('preserves Sparrow-assigned plate numbers without re-packing them',()=>{
   expect(validate(doc,packed).status).toBe('passed');
 });
 
+it.each(['right-top','right-bottom'] as const)('measures the full-width remnant using only the last plate (%s)',startCorner=>{
+  const tall={...newPart([[0,0],[4,0],[4,7],[0,7]]),id:'tall',quantity:1};
+  const short={...newPart([[0,0],[4,0],[4,3],[0,3]]),id:'short',quantity:1};
+  const doc:Document={name:'last-sheet-remnant',parts:[tall,short],settings:{
+    ...DEFAULT_SETTINGS,materialType:'sheet',materialWidthMm:10,materialLengthMm:8,startCorner,
+  }};
+  const result:Result={documentRevision:1,solverRevision:'test',seed:'1',elapsedSeconds:0,usedLengthMm:16,sheetCount:2,
+    placements:[
+      {partId:short.id,copyIndex:0,xMm:0,yMm:0,angleDeg:0,sheetIndex:1},
+      {partId:tall.id,copyIndex:0,xMm:0,yMm:0,angleDeg:0,sheetIndex:0},
+    ],
+    validation:{status:'pending',overlapAreaMm2:0,maxBoundaryViolationMm:0,minClearanceMm:null,errors:[]}};
+  expect(validate(doc,packResultIntoSheets(doc,result))).toMatchObject({
+    status:'passed',lastSheetRemnantLengthMm:5,
+  });
+});
+
 it('accepts aggregate used length beyond 100000 mm across valid separate sheets',()=>{
   const part={...newPart([[0,0],[1,0],[1,1],[0,1]]),id:'long-sheets',quantity:2};
   const doc:Document={name:'long-sheets',parts:[part],settings:{...DEFAULT_SETTINGS,materialType:'sheet',materialWidthMm:1,materialLengthMm:100000,clearanceMm:0}};

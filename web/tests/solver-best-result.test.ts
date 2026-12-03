@@ -29,12 +29,33 @@ describe('best validated candidate selection', () => {
       .toEqual({ accepted: true, best: candidate, bestSheetSolverLength: 300 });
   });
 
-  it('breaks equal sheet counts by strict native solver strip width', () => {
+  it('breaks equal sheet counts by strict native solver strip length', () => {
     const best = result(90, 2), candidate = result(20, 2);
     expect(selectBestNestingResult({ materialType: 'sheet', best, bestSheetSolverLength: 75, candidate, candidateSolverLength: 75 }))
       .toEqual({ accepted: false, best, bestSheetSolverLength: 75 });
     expect(selectBestNestingResult({ materialType: 'sheet', best, bestSheetSolverLength: 75, candidate, candidateSolverLength: 74 }))
       .toEqual({ accepted: true, best: candidate, bestSheetSolverLength: 74 });
+  });
+
+  it('prefers the larger last-sheet remnant even if its native strip is longer', () => {
+    const best = result(200, 2), candidate = result(200, 2);
+    best.validation.lastSheetRemnantLengthMm = 10;
+    candidate.validation.lastSheetRemnantLengthMm = 25;
+    expect(selectBestNestingResult({ materialType: 'sheet', best, bestSheetSolverLength: 75, candidate, candidateSolverLength: 90 }))
+      .toEqual({ accepted: true, best: candidate, bestSheetSolverLength: 90 });
+    expect(selectBestNestingResult({ materialType: 'sheet', best: candidate, bestSheetSolverLength: 90, candidate: best, candidateSolverLength: 75 }))
+      .toEqual({ accepted: false, best: candidate, bestSheetSolverLength: 90 });
+    candidate.sheetCount = 3;
+    expect(selectBestNestingResult({ materialType: 'sheet', best, bestSheetSolverLength: 75, candidate, candidateSolverLength: 70 }).accepted)
+      .toBe(false);
+  });
+
+  it('uses native strip length when measured remnants are equal within geometric tolerance', () => {
+    const best = result(200, 2), candidate = result(200, 2);
+    best.validation.lastSheetRemnantLengthMm = 25;
+    candidate.validation.lastSheetRemnantLengthMm = 25 - 1e-8;
+    expect(selectBestNestingResult({ materialType: 'sheet', best, bestSheetSolverLength: 75, candidate, candidateSolverLength: 70 }).accepted)
+      .toBe(true);
   });
 
   it('treats absent sheet count as one and initializes missing tie-breaker', () => {

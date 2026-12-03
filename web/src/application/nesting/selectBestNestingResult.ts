@@ -1,10 +1,10 @@
-import type { Document, Result } from '../../model';
+import { POLICY, type Document, type Result } from '../../model';
 
 /**
- * Accept only validated candidates (caller enforces validation.status).
- * Preserve the existing Serula criteria:
+ * Rank validated candidates:
  * - Roll: strictly shorter used length.
- * - Sheet: fewer sheets, then shorter native Sparrow strip length.
+ * - Sheet: fewer sheets, then a longer full-width remnant on the last sheet,
+ *   then shorter native Sparrow strip length.
  * Returned state is explicit so a rejected candidate cannot mutate the run.
  */
 export function selectBestNestingResult(input: {
@@ -29,10 +29,17 @@ export function selectBestNestingResult(input: {
   }
 
   const sheets = candidate.sheetCount ?? 1;
-  const bestSheets = best?.sheetCount ?? Infinity;
+  const bestSheets = best?.sheetCount ?? 1;
+  const remnant = candidate.validation.lastSheetRemnantLengthMm;
+  const bestRemnant = best?.validation.lastSheetRemnantLengthMm;
+  const remnantDifference = remnant !== undefined && bestRemnant !== undefined
+    ? remnant - bestRemnant
+    : 0;
   const accepted = !best || sheets < bestSheets
     || (sheets === bestSheets
-      && (bestSheetSolverLength === undefined || candidateSolverLength < bestSheetSolverLength));
+      && (remnantDifference > POLICY.linearMm
+        || (Math.abs(remnantDifference) <= POLICY.linearMm
+          && (bestSheetSolverLength === undefined || candidateSolverLength < bestSheetSolverLength))));
   return {
     accepted,
     best: accepted ? candidate : best,

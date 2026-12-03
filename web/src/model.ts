@@ -24,7 +24,7 @@ export type Placement = { partId: string; copyIndex: number; xMm: number; yMm: n
 /** A document keeps the editable position of every demanded copy. */
 export type Document = { name: string; parts: Part[]; settings: Settings; placements?: Placement[]; seriesMultiplier?: number | string; seriesCountMode?: 'production' | 'expanded' };
 export type Validation = { status: 'pending' | 'passed' | 'failed'; source?: 'solver' | 'local'; overlapAreaMm2: number | null;
-  maxBoundaryViolationMm: number | null; minClearanceMm: number | null; errors: string[] };
+  maxBoundaryViolationMm: number | null; minClearanceMm: number | null; errors: string[]; lastSheetRemnantLengthMm?: number };
 export type Result = { documentRevision: number; solverRevision: string; seed: string;
   elapsedSeconds: number; usedLengthMm: number; sheetCount?: number; placements: Placement[]; validation: Validation };
 export type Project = Document & { schemaVersion: 1; revision: number; result?: Result };
