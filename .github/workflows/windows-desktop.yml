@@ -1,0 +1,35 @@
+name: Serula Windows desktop
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'desktop/**'
+      - '.github/workflows/windows-desktop.yml'
+  push:
+    branches: ['20.11.2026', 'feature/windows-desktop']
+    paths:
+      - 'desktop/**'
+      - '.github/workflows/windows-desktop.yml'
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build portable Windows executable
+        run: dotnet publish desktop/Serula.Desktop.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -o desktop/publish
+      - name: Verify launcher and stage optional installer
+        shell: pwsh
+        run: |
+          $p = Start-Process desktop/publish/Serula.exe -ArgumentList '--self-test' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw 'Launcher self-test failed' }
+          Copy-Item desktop/Install-Serula.ps1,desktop/Uninstall-Serula.ps1,desktop/Serula-Kur.cmd,desktop/README.md,LICENSE -Destination desktop/publish
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Serula-Windows-x64
+          path: desktop/publish/
+          if-no-files-found: error
