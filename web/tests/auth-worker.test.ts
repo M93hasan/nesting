@@ -71,12 +71,15 @@ describe('Workers password compatibility',()=>{
     expect(await verifyPassword('parola-123',hash)).toBe(true);
     expect(await verifyPassword('wrong',hash)).toBe(false);
   });
-  it('verifies existing 210k hashes against an independent PBKDF2 implementation',async()=>{
-    const salt=Buffer.alloc(16,7),digest=pbkdf2Sync('old-password',salt,210000,32,'sha256');
-    const hash=`pbkdf2_sha256$210000$${salt.toString('base64')}$${digest.toString('base64')}`;
-    expect(await verifyPassword('old-password',hash)).toBe(true);
+  it.each([
+    [100001,'old-password'],
+    [210000,'Türkçe-🔒'.repeat(10)],
+  ] as const)('verifies legacy hashes at %i iterations against Node PBKDF2',async(iterations,password)=>{
+    const salt=Buffer.alloc(16,7),digest=pbkdf2Sync(password,salt,iterations,32,'sha256');
+    const hash=`pbkdf2_sha256$${iterations}$${salt.toString('base64')}$${digest.toString('base64')}`;
+    expect(await verifyPassword(password,hash)).toBe(true);
     expect(await verifyPassword('incorrect',hash)).toBe(false);
-    expect(await verifyPassword('old-password',hash.replace('210000','999999999'))).toBe(false);
+    expect(await verifyPassword(password,hash.replace(String(iterations),'210001'))).toBe(false);
   });
 });
 describe('Worker accounts and credit transactions',()=>{
