@@ -9,26 +9,41 @@ import {hashPassword,verifyPassword} from '../worker/passwords.js';
 function database(){
   const sqlite=new DatabaseSync(':memory:');sqlite.exec('PRAGMA foreign_keys=ON');
   let failChunks=false,chunkWrites=0;
+  let receiptReads: (()=>void)[]|undefined;
   const DB={prepare(sql:string){
     let values:unknown[]=[];
     const statement={bind(...args:unknown[]){values=args;return statement},
-      first:async()=>sqlite.prepare(sql).get(...values)??null,
+      first:async()=>{
+        const row=sqlite.prepare(sql).get(...values)??null;
+        if(receiptReads&&sql.startsWith('SELECT payload_hash,export_id')){
+          await new Promise<void>(resolve=>{
+            receiptReads!.push(resolve);
+            if(receiptReads!.length===2){
+              const release=receiptReads!;
+              receiptReads=undefined;
+              release.forEach(done=>done());
+            }
+          });
+        }
+        return row;
+      },
       all:async()=>({results:sqlite.prepare(sql).all(...values)}),
-      async run(){
+      run:async()=>statement.execute(),
+      execute(){
         if(failChunks&&sql.startsWith('INSERT INTO export_file_chunks')&&++chunkWrites===2)throw Error('simulated chunk failure');
         const meta=sqlite.prepare(sql).run(...values);
         return {success:true,meta:{changes:Number(meta.changes),last_row_id:Number(meta.lastInsertRowid)}};
       }};return statement;
   },async batch(statements:any[]){
     sqlite.exec('BEGIN');
-    try{const results=[];for(const statement of statements)results.push(await statement.run());sqlite.exec('COMMIT');return results}
+    try{const results=[];for(const statement of statements)results.push(statement.execute());sqlite.exec('COMMIT');return results}
     catch(error){sqlite.exec('ROLLBACK');throw error}
   }};
   const sentEmails:{to:string;from:string;subject:string;text:string}[]=[];
-  return {DB,sqlite,sentEmails,EMAIL:{async send(message:{to:string;from:string;subject:string;text:string}){sentEmails.push(message)}},fail(){failChunks=true}};
+  return {DB,sqlite,sentEmails,EMAIL:{async send(message:{to:string;from:string;subject:string;text:string}){sentEmails.push(message)}},fail(){failChunks=true},raceExportReceipts(){receiptReads=[]}};
 }
-async function call(env:any,path:string,data?:unknown,cookie=''){
-  return worker.fetch(new Request('https://serula.site'+path,{method:data===undefined?'GET':'POST',headers:{'content-type':'application/json',origin:'https://serula.site',cookie},...(data===undefined?{}:{body:JSON.stringify(data)})}),env);
+async function call(env:any,path:string,data?:unknown,cookie='',key?:string){
+  return worker.fetch(new Request('https://serula.site'+path,{method:data===undefined?'GET':'POST',headers:{'content-type':'application/json',origin:'https://serula.site',cookie,...(key===undefined?{}:{'Idempotency-Key':key})},...(data===undefined?{}:{body:JSON.stringify(data)})}),env);
 }
 async function verifyRegistration(env:any,response:Response,email:string){
   expect(response.status).toBe(202);
@@ -83,6 +98,33 @@ describe('Worker accounts and credit transactions',()=>{
     expect(env.sqlite.prepare('SELECT sum(used_credit) n FROM nesting_history').get()?.n).toBe(5);
     env.sqlite.close();
   });
+  it('replays racing keyed exports once, including when no credits remain',async()=>{
+    const env=database(),cookie=await account(env);
+    env.sqlite.exec('UPDATE users SET nesting_credits=1');
+    env.raceExportReceipts();
+    const send=(data=payload)=>call(env,'/api/export/authorize',data,cookie,'export-operation');
+    const [first,second]=await Promise.all([send(),send()]);
+    expect([first.status,second.status]).toEqual([200,200]);
+    const {exportId}=await first.json();
+    expect((await second.json()).exportId).toBe(exportId);
+    expect((await (await send()).json()).exportId).toBe(exportId);
+    expect((await send({...payload,dxf:'changed'})).status).toBe(409);
+    expect((await call(env,'/api/export/authorize',payload,cookie,'malformed key')).status).toBe(400);
+    expect(env.sqlite.prepare('SELECT nesting_credits FROM users').get()?.nesting_credits).toBe(0);
+    for(const table of ['export_files','nesting_history','export_authorization_receipts']){
+      expect(env.sqlite.prepare(`SELECT count(*) n FROM ${table}`).get()?.n).toBe(1);
+    }
+    expect(env.sqlite.prepare("SELECT count(*) n FROM audit_logs WHERE action='export_saved'").get()?.n).toBe(1);
+    const deletion=await worker.fetch(new Request(`https://serula.site/api/exports/${exportId}`,{
+      method:'DELETE',headers:{origin:'https://serula.site',cookie},
+    }),env);
+    expect(deletion.status).toBe(200);
+    expect((await (await send()).json()).exportId).toBe(exportId);
+    expect(env.sqlite.prepare('SELECT count(*) n FROM export_files').get()?.n).toBe(0);
+    expect(env.sqlite.prepare('SELECT count(*) n FROM nesting_history').get()?.n).toBe(1);
+    env.sqlite.close();
+  });
+
   it('rolls back credit, history, metadata and chunks when storage fails',async()=>{
     const env=database(),cookie=await account(env);env.fail();
     expect((await call(env,'/api/export/authorize',payload,cookie)).status).toBe(500);
@@ -102,9 +144,10 @@ describe('Worker accounts and credit transactions',()=>{
   it('recovers from failed chunk storage and charges once on successful retry',async()=>{
     const env=database(),cookie=await account(env);env.fail();
     const largeDxf='0\\nSECTION\\n'+('LINE\\n'.repeat(60000))+'0\\nEOF';
-    expect((await call(env,'/api/export/authorize',{...payload,dxf:largeDxf},cookie)).status).toBe(500);
+    expect((await call(env,'/api/export/authorize',{...payload,dxf:largeDxf},cookie,'retry-after-chunk-failure')).status).toBe(500);
+    expect(env.sqlite.prepare('SELECT count(*) n FROM export_authorization_receipts').get()?.n).toBe(0);
     expect(env.sqlite.prepare('SELECT nesting_credits FROM users').get()?.nesting_credits).toBe(5);
-    const retry=await call(env,'/api/export/authorize',{...payload,dxf:largeDxf},cookie);
+    const retry=await call(env,'/api/export/authorize',{...payload,dxf:largeDxf},cookie,'retry-after-chunk-failure');
     expect(retry.status).toBe(200);
     const {exportId}=await retry.json();
     expect((await (await call(env,`/api/exports/${exportId}`,undefined,cookie)).text())).toBe(largeDxf);
