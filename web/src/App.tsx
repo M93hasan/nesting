@@ -1,5 +1,6 @@
 import SerulaAI from './components/SerulaAI';
 import WorkspaceStatusBar from './components/WorkspaceStatusBar';
+import {sheetExtents} from './geometry/sheetExtents';
 import {renderZoneCss} from './components/design-zone-styles';
 import {DesignBlocks} from './components/design-blocks';
 import './components/design-blocks.css';
@@ -610,6 +611,7 @@ export default function App({initialDocument=emptyProject(),initialError='',load
   const sourceAd=(doc.parts.find(part=>part.source.format==='dxf'||part.source.format==='plt')?.source.fileName??doc.name).replace(/\.(?:dxf|plt|hpgl|hpg|hgl)$/i,'').trim().replace(/[<>:"/\\|?*\x00-\x1f]/g,'-').replace(/[. ]+$/g,'').slice(0,100)||'project';
   const exportAd=`${sourceAd}-serula`;
   const totalArea=useMemo(()=>doc.parts.reduce((n,p)=>n+netArea(p)*p.quantity,0),[doc.parts]);
+  const occupiedSheets=useMemo(()=>doc.settings.materialType==='sheet'&&result?sheetExtents(doc,result):[],[doc,result]);
   const materialArea=result?(doc.settings.materialType==='sheet'&&doc.settings.materialLengthMm
     ? doc.settings.materialWidthMm*doc.settings.materialLengthMm*(result.sheetCount??1)
     : doc.settings.materialWidthMm*result.usedLengthMm):0;
@@ -764,7 +766,7 @@ export default function App({initialDocument=emptyProject(),initialError='',load
     </main>
     <WorkspaceStatusBar blocks={activeDesign?.blocks} editableHeadings={editableHeadings}
       running={running} busy={busy} loadingExample={loadingExample} solver={solver}
-      requestPlacement={requestPlacement} result={result} materialType={doc.settings.materialType}
+      requestPlacement={requestPlacement} result={result} materialType={doc.settings.materialType} occupiedSheets={occupiedSheets}
       showingLive={showingLive} length={length} unit={unit} utilization={utilization} waste={waste}
       improvement={improvement} bridgeInstallPrompt={bridgeInstallPrompt} exportBlockedReason={exportBlockedReason}
       onTransfer={()=>void transferLayout('corel')} onExport={()=>void exportLayout()}

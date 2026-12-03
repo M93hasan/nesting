@@ -1,6 +1,10 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "nesting",
+  "vars": {
+    "GEMINI_CLIENT_ID": "207092733568-8ad9b3vlm2m281mnamq3du0evi3jugk9.apps.googleusercontent.com",
+    "GEMINI_PROJECT_ID": "serula-nesti"
+  },
   "main": "./worker/serula-worker.js",
   "compatibility_date": "2026-09-29",
   "routes": [
