@@ -5,6 +5,7 @@ self.addEventListener('activate', event => event.waitUntil(self.clients.claim())
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
+  if (/^\/(?:nesting\/)?(?:privacy-policy|terms-of-service)(?:\.html|\/)?$/.test(url.pathname)) return;
   if (url.pathname === '/google-login.html' || url.pathname.startsWith('/api/auth/')) return;
   // Keep isolation handling for Worker scripts (Nesting geometry and solver).
   // CSS does not need COOP/COEP headers, and rewriting streamed CSS responses
