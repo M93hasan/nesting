@@ -38,7 +38,7 @@ export default function WorkspaceInfoDialog({info,doc,unit,length,setUnit,onClos
           <p className="muted about-file-note">Serula-Windows-x64.zip · v0.1.19</p><p className="muted">ZIP dosyasını çıkarıp Serula-Kur.cmd ile kurabilir veya Serula.exe dosyasını doğrudan açabilirsiniz. İndirme için Serula veya GitHub hesabı gerekmez. İmzalanmamış paket Windows güvenlik uyarısı gösterebilir.</p>
         </section>
         <section className="about-card about-bridge">
-          <div className="about-card-heading"><span className="about-icon" aria-hidden="true">↔</span><div><h3>Otomatik Aktarım Köprüsü</h3><p>CorelDRAW aktarımı için Windows yardımcı aracı</p></div></div>
+          <div className="about-card-heading"><span className="about-icon" aria-hidden="true">↔</span><div><h3>Otomatik Aktarım Köprüsü</h3><p>CorelDRAW ve RDWorks aktarımı için Windows yardımcı aracı</p></div></div>
           <p>Serula Bridge'i kurun. Köprü Windows açılışında çalışır. Aktarım sonrasında DXF ölçülerini kontrol edin.</p>
           <a className="serula-bridge-download" href={`${import.meta.env.BASE_URL}downloads/Serula-Kur.cmd`} download="Serula-Kur.cmd"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg><span>Windows köprüsünü indir</span></a>
         </section>
