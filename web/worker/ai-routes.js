@@ -1,5 +1,5 @@
 import {SERULA_HELP} from './ai-knowledge.js';
-const scopes=['https://www.googleapis.com/auth/cloud-platform','https://www.googleapis.com/auth/generative-language.retriever'];
+const scopes=['https://www.googleapis.com/auth/cloud-platform'];
 const origins={'https://serula.site':'','https://all-serula.m93hasan.workers.dev':'/nesting'};
 const enc=new TextEncoder(),dec=new TextDecoder();
 const b64=b=>btoa(String.fromCharCode(...b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
@@ -25,20 +25,24 @@ export async function handleAiRoutes(request,env,path,{sessionUser,cookieToken},
  if(!loc)return response({error:'origin'},403);
  if(!configured(env))return response({error:'unconfigured'},503);
  const user=await sessionUser(request,env),raw=cookieToken(request);
- if(!user||!raw)return response({error:'login'},401);
+ if(!user||!raw)return action==='callback'?redirect(loc.home+'?serula_gemini=login',[cookie(stateCookie,'',0)]):response({error:'login'},401);
  const sid=await hash(raw),owner=String(user.id);
  const bound=async n=>{const v=await unseal(readCookie(request,n),env);return v&&v.sid===sid&&v.owner===owner&&v.origin===url.origin&&v.exp>Date.now()?v:null};
  if(action==='callback'&&request.method==='GET'){
   const state=await bound(stateCookie),clear=cookie(stateCookie,'',0);
   const finish=(result,extra=[])=>redirect(loc.home+'?serula_gemini='+result,[clear,...extra]);
-  if(!state||url.searchParams.get('state')!==state.state||!url.searchParams.get('code')||url.searchParams.has('error'))return finish('denied');
+  if(url.searchParams.has('error'))return finish('denied');
+  if(!state||url.searchParams.get('state')!==state.state)return finish('state');
+  if(!url.searchParams.get('code'))return finish('denied');
   try{
    const r=await send('https://oauth2.googleapis.com/token',{method:'POST',redirect:'error',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:env.GEMINI_CLIENT_ID,client_secret:env.GEMINI_CLIENT_SECRET,code:url.searchParams.get('code'),code_verifier:state.verifier,redirect_uri:loc.callback,grant_type:'authorization_code'}),signal:AbortSignal.timeout(15000)});
-   if(!r.ok)return finish('token_error');
+   if(!r.ok){const error=await r.json().catch(()=>({}));return finish(error.error==='invalid_client'?'client_config':error.error==='invalid_grant'?'code_expired':'token_error');}
    const t=await r.json(),ttl=Math.min(3600,Number(t.expires_in)||0)-30;
    if(typeof t.access_token!=='string'||ttl<=0||!scopes.every(s=>String(t.scope||'').split(' ').includes(s)))return finish('permission');
    const token=await seal({token:t.access_token,owner,sid,origin:url.origin,exp:Date.now()+ttl*1000},env);
-   return finish('ok',[cookie(tokenCookie,token,ttl)]);
+   const tokenHeader=cookie(tokenCookie,token,ttl);
+   if(tokenHeader.length>4096)return finish('token_size');
+   return finish('ok',[tokenHeader]);
   }catch{return finish('token_error')}
  }
  if(action==='status'&&request.method==='GET')return response({connected:!!await bound(tokenCookie)});
