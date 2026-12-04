@@ -63,9 +63,11 @@ ${marks}
     const d=element.getAttribute('d')??'',commands=d.match(/M[^MZ]+Z/g)??[];
     if(commands.join('')!==d||element.getAttribute('fill-rule')!=='evenodd')throw Error('Serialized SVG lost its closed contour structure.');
     const rings=commands.map(command=>command.slice(1,-1).split('L').map(point=>point.split(',').map(Number)) as Ring);
-    const original=world[i];return {...original,outer:rings[0].map(([x,y])=>[x-shiftX(i),y] as Point),holes:rings.slice(1).map(r=>r.map(([x,y])=>[x-shiftX(i),y] as Point))};
+    const original=world[i];return {...original,outer:rings[0],holes:rings.slice(1)};
   });
-  if(JSON.stringify(reparsed)!==JSON.stringify(world))throw Error('Serialized SVG changed canvas coordinates.');
+  // Compare in serialized sheet coordinates: subtracting the sheet offset can lose f64 precision.
+  const expected=world.map((part,i)=>({...part,outer:part.outer.map(point=>moved(point,i)),holes:part.holes.map(ring=>ring.map(point=>moved(point,i)))}));
+  if(JSON.stringify(reparsed)!==JSON.stringify(expected))throw Error('Serialized SVG changed canvas coordinates.');
   if(details||marks){for(const p of Array.from(root.getElementsByTagName('path')).filter(path=>path.getAttribute('id')?.startsWith('detail-')||path.getAttribute('id')?.startsWith('mark-')))if(p.getAttribute('fill')!=='none')throw Error('Serialized SVG filled an open detail stroke.');}
   return {world,dxf:new NativeDxfExporter().serialize(doc,world,placements,true),svg};
 }
