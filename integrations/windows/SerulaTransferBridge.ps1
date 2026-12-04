@@ -55,7 +55,7 @@ try {
     try{
       $req=$ctx.Request
       if($req.HttpMethod -eq 'GET' -and $req.Url.AbsolutePath -eq '/health'){
-        Reply $ctx 200 @{ok=$true;service='serula-bridge';version='1.9';supportedTargets=@('corel','rdworks')}
+        Reply $ctx 200 @{ok=$true;service='serula-bridge';version='1.10';supportedTargets=@('corel','rdworks')}
         continue
       }
       if($req.Headers['Origin'] -ne $origin){
@@ -119,7 +119,8 @@ try {
         try{$app=New-Object -ComObject $progId;break}catch{}
       }
       if($null -eq $app){throw 'CorelDRAW COM otomasyonu bulunamadı. Program kurulu mu?'}
-      $app.Visible=$true
+      # Some CorelDRAW COM versions do not expose a writable Visible property.
+      try { $app.Visible=$true } catch { Write-Verbose 'CorelDRAW visibility is not configurable.' }
       $null=$app.OpenDocument($tempPath)
       Reply $ctx 200 @{ok=$true;message='DXF CorelDRAW uygulamasında açıldı.'}
     }catch{
