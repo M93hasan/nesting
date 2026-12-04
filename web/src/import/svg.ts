@@ -33,7 +33,7 @@ function compound(contours:Contour[],rule:'evenodd'|'nonzero'):Contour[] {
   });
 }
 export function contoursToParts(contours:Contour[],fileName:string,format:'svg'|'dxf'|'plt',tolerance:number,enclosed:'holes'|'parts'):Part[] {
-  const parent=hierarchy(contours,format==='dxf'),depth=parent.map((p)=>{let d=0;while(p!==-1){d++;p=parent[p];}return d;});
+  const parent=hierarchy(contours,format==='dxf'||format==='plt'),depth=parent.map((p)=>{let d=0;while(p!==-1){d++;p=parent[p];}return d;});
   return contours.flatMap((c,i)=>{
     if(enclosed==='holes'&&depth[i]%2===1)return [];
     const holeContours=enclosed==='holes'?contours.filter((_,j)=>parent[j]===i):[];
@@ -48,7 +48,7 @@ export function contoursToParts(contours:Contour[],fileName:string,format:'svg'|
 }
 function pathContours(commands:Command[],m:Matrix,tolerance:number,id:string):Contour[] {
   const contours:Contour[]=[];let ring:Ring=[],start:Point=[0,0],current:Point=[0,0],curved=false,closed=false;
-  const finish=()=>{if(ring.length){if(!closed)throw Error('Open path cannot become a part. Close it or remove it in the source drawing.');contours.push({ring,entityId:id,curved});ring=[];}};
+  const finish=()=>{if(ring.length){if(!closed&&current[0]===start[0]&&current[1]===start[1])closed=true;if(!closed)throw Error('Open path cannot become a part. Close it or remove it in the source drawing.');if(new Set(ring.map(p=>`${p[0]},${p[1]}`)).size>=3)contours.push({ring,entityId:id,curved});ring=[];}};
   for(const segment of commands) {
     const cmd=segment[0].toUpperCase(),v=segment.slice(1) as number[];
     if(!v.every(Number.isFinite))throw Error('Non-finite path command.');
@@ -70,7 +70,7 @@ export function importSVG(text:string,fileName:string,options:SVGOptions):Import
   const document=new DOMParser({onError:(_level,message)=>{throw Error(`Invalid SVG XML: ${message}`);}}).parseFromString(text,'image/svg+xml');
   const root=document.documentElement;if(!root||root.localName!=='svg')throw Error('Expected an SVG root element.');
   const warnings:string[]=[],ids=new Set<string>();let nodes=0;
-  // Keep resource limits and Studio-specific decorations outside SVG interpretation.
+  // Keep resource limits and product-specific decorations outside SVG interpretation.
   const inspect=(node:XMLElement,depth:number)=>{
     if(++nodes>10_000||depth>64)throw Error('SVG exceeds 10,000 elements or XML depth 64.');
     const tag=node.localName??node.tagName;
@@ -81,7 +81,7 @@ export function importSVG(text:string,fileName:string,options:SVGOptions):Import
       if(/^on/i.test(a.name)||(['href','xlink:href'].includes(a.name)&&!a.value.startsWith('#')))throw Error(`Forbidden event handler or external reference in ${tag}.`);
     }
     const id=attr(node,'id');if(id){if(ids.has(id))throw Error(`Duplicate SVG ID ${id}.`);ids.add(id);}
-    if(tag==='metadata'||attr(node,'data-sparrow-decoration')==='true') {node.parentNode?.removeChild(node);return;}
+    if(tag==='metadata'||attr(node,'data-sparrow-decoration')==='true'||attr(node,'data-serula-decoration')==='true') {node.parentNode?.removeChild(node);return;}
     if(['text','image','line'].includes(tag)) {warnings.push(`${id??tag}: excluded ${tag}; only closed vector outlines become parts.`);node.parentNode?.removeChild(node);return;}
     for(const child of Array.from(node.childNodes))if(child.nodeType===1)inspect(child as XMLElement,depth+1);
   };

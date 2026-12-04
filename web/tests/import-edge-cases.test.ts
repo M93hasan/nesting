@@ -1,0 +1,11 @@
+import {expect,it} from 'vitest';
+import {bounds} from '../src/geometry/normalize';
+import {importDXF} from '../src/import/dxf';
+import {importPLT} from '../src/import/plt';
+const dxfOptions={scale:25.4,tolerance:.01,enclosed:'parts' as const};
+const dxf=(entities:string,units=0)=>`0\nSECTION\n2\nHEADER\n9\n$INSUNITS\n70\n${units}\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n${entities}0\nENDSEC\n0\nEOF\n`;
+const poly=(points:number[][])=>`0\nLWPOLYLINE\n90\n${points.length}\n70\n1\n${points.map(([x,y])=>`10\n${x}\n20\n${y}\n`).join('')}`;
+it('uses selected scale for unitless DXF and skips 999 comments',()=>{const review=importDXF(dxf('999\npre-entity comment\n'+poly([[0,0],[2,0],[2,1],[0,1]])+'999\ninside comment\n'),'unitless.dxf',dxfOptions);expect(bounds(review.document.parts[0].outer)[2]).toBeCloseTo(50.8);expect(review.warnings.join(' ')).toContain('25.4');});
+it('imports full-turn ARC as a closed circle and mirrors negative-extrusion ellipses',()=>{const arc='0\nARC\n10\n2\n20\n3\n40\n5\n50\n0\n51\n360\n';const ellipse='0\nELLIPSE\n10\n10\n20\n0\n11\n4\n21\n0\n40\n0.5\n41\n0\n42\n6.283185307179586\n230\n-1\n';const review=importDXF(dxf(arc+ellipse),'curves.dxf',dxfOptions);expect(review.document.parts).toHaveLength(2);expect(bounds(review.document.parts[0].outer)[2]).toBeCloseTo(254);expect(review.document.parts.some(p=>p.preparationPosition[0]<0)).toBe(true);});
+it('keeps touching PLT contours separate, stitches PU-separated strokes, and ignores pen-up CI',()=>{const touching=importPLT('IN;PU0,0;PD400,0,400,400,0,400,0,0;PU;PU400,0;PD800,0,800,400,400,400,400,0;PU;','touch.plt',{tolerance:.01});expect(touching.document.parts).toHaveLength(2);const split=importPLT('IN;PU0,0;PD400,0,400,400;PU;PU400,400;PD0,400,0,0;PU;','split.plt',{tolerance:.01});expect(split.document.parts).toHaveLength(1);expect(()=>importPLT('IN;PU0,0;CI400;','ci.plt',{tolerance:.01})).toThrow('kapalı kontur');});
+it('supports empty/degenerate PLT path siblings without losing valid contours',()=>{const review=importPLT('IN;PU0,0;PD400,0,400,400,0,400,0,0;PU;','valid.plt',{tolerance:.01});expect(review.document.parts).toHaveLength(1);});

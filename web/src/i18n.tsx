@@ -488,7 +488,7 @@ type Ctx={locale:Locale;setLocale:(locale:Locale)=>void;t:(text:string)=>string}
 const I18nContext=createContext<Ctx>({locale:'tr',setLocale:()=>{},t:text=>text});
 
 export function I18nProvider({children}:{children:ReactNode}){
-  const [locale,setLocaleState]=useState<Locale>(()=>{try{const v=localStorage.getItem('serula-locale');return v==='en'||v==='ar'||v==='fa'||v==='tr'?v:'tr'}catch{return'tr'}});
+  const [locale,setLocaleState]=useState<Locale>(()=>{try{const v=localStorage.getItem('serula-locale');if(v==='en'||v==='ar'||v==='fa'||v==='tr')return v;const language=navigator.language.toLowerCase().split('-')[0];return language==='en'||language==='ar'||language==='fa'||language==='tr'?language:'tr'}catch{return'tr'}});
   const apply=useCallback((next:Locale,persist=true)=>{
     setLocaleState(next);
     document.documentElement.lang=next==='fa'?'fa-IR':next;

@@ -69,7 +69,13 @@ export function normalizePart(part: Part): Part {
 export function scalePart(part:Part,factor:number):Part {
   if(!Number.isFinite(factor)||factor<=0)throw Error('Scale must be finite and positive.');
   const scale=(ring:Ring):Ring=>ring.map(([x,y])=>[x*factor,y*factor]);
-  return normalizePart({...part,outer:scale(part.outer),holes:part.holes.map(scale),approximationToleranceMm:part.approximationToleranceMm*factor});
+  const point=([x,y]:Point):Point=>[x*factor,y*factor];
+  const source={...part.source,
+    ...(part.source.dxfSpline?{dxfSpline:{...part.source.dxfSpline,controlPoints:part.source.dxfSpline.controlPoints.map(point)}}:{}),
+    ...(part.source.dxfDetails?{dxfDetails:part.source.dxfDetails.map(d=>({...d,ring:scale(d.ring)}))}:{}),
+    ...(part.source.dxfAux?{dxfAux:part.source.dxfAux.map(e=>e.kind==='path'?{...e,points:e.points.map(point)}:{...e,point:point(e.point),...(e.kind==='text'||e.kind==='mtext'?{heightMm:e.heightMm*factor}:{})})}:{}),
+    ...(part.source.dxfEntities?{dxfEntities:part.source.dxfEntities.map(e=>e.kind==='line'?{...e,start:point(e.start),end:point(e.end)}:e.kind==='arc'||e.kind==='circle'?{...e,center:point(e.center),radius:e.radius*factor}:e.kind==='spline'?{...e,controlPoints:e.controlPoints.map(point)}:{...e,points:e.points.map(point)})}:{} )};
+  return normalizePart({...part,source,outer:scale(part.outer),holes:part.holes.map(scale),approximationToleranceMm:part.approximationToleranceMm*factor});
 }
 export function normalizeDocument(doc: Document, allowEmpty=false): Document {
   if (typeof doc.name !== 'string' || !doc.name.trim() || !Array.isArray(doc.parts) || (!allowEmpty&&!doc.parts.length) || doc.parts.length > 500) throw Error('Project needs 1–500 part types.');

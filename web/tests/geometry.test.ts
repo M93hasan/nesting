@@ -22,8 +22,8 @@ describe('independent layout validation',()=>{
     const {doc,result}=fixture();doc.settings.clearanceMm=0;result.validation=validate(doc,result);
     expect(result.validation.status).toBe('passed');
     const exported=exportSVG(doc,result);expect(exported.svg).toContain('width="2.2mm"');
-    expect(exported.svg).toContain('nested with sparrow/studio · https://sparrowstudio.app');
-    expect(exported.svg).toContain('<a href="https://sparrowstudio.app"');
+    expect(exported.svg).toContain('nested with Serula · https://serula.site');
+    expect(exported.svg).toContain('<a href="https://serula.site"');
     expect(exported.dxf).not.toContain('nested with sparrow/studio');
     expect(exported.dxf).not.toContain('https://sparrowstudio.app');
     expect(exported.dxf).not.toContain('SPARROW_INFO');

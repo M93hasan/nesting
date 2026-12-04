@@ -35,7 +35,7 @@ function storedPlacements(document: Document): Map<string, Placement> {
   for (const value of document.placements ?? []) {
     if (!finitePlacement(value) || !parts.has(value.partId)) throw Error('Invalid copy placement.');
     const part = parts.get(value.partId)!;
-    if (value.copyIndex >= copyCount(part)) throw Error('Copy placement exceeds its quantity.');
+    if (Number.isInteger(part.quantity) && part.quantity >= 0 && value.copyIndex >= copyCount(part)) throw Error('Copy placement exceeds its quantity.');
     const key = placementKey(value);
     if (stored.has(key)) throw Error('Copy placements must be unique.');
     stored.set(key, value);
@@ -44,10 +44,13 @@ function storedPlacements(document: Document): Map<string, Placement> {
 }
 
 /** Expand a legacy per-part preparation position into one placement per copy. */
+function storedForPart(stored:Map<string,Placement>,partId:string):Placement[] { return [...stored.values()].filter(p=>p.partId===partId); }
+
 export function documentPlacements(document: Document): Placement[] {
   const stored = storedPlacements(document);
   return document.parts.flatMap(part => {
-    const count = copyCount(part);
+    const validQuantity=Number.isInteger(part.quantity)&&part.quantity>=0;
+    const count = validQuantity ? copyCount(part) : Math.max(1,...storedForPart(stored,part.id).map(p=>p.copyIndex+1));
     const parent = stored.get(placementKey({ partId: part.id, copyIndex: 0 })) ?? fallbackPlacement(part, 0, count);
     return Array.from({ length: count }, (_, copyIndex) =>
       stored.get(placementKey({ partId: part.id, copyIndex })) ?? fallbackPlacement(part, copyIndex, count, parent));
@@ -168,7 +171,8 @@ export function syncQuantity(document: Document): Document {
     const key = placementKey(value);
     if (seen.has(key)) throw Error('Copy placements must be unique.');
     seen.add(key);
-    if (value.copyIndex < copyCount(parts.get(value.partId)!)) kept.push(value);
+    const part=parts.get(value.partId)!;
+    if (!Number.isInteger(part.quantity)||part.quantity<0||value.copyIndex<copyCount(part)) kept.push(value);
   }
   return withDocumentPlacements({ ...document, placements: kept }, kept);
 }

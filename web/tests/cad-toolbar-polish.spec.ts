@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 
 // Focused UI regression: toolbar behavior must not change CAD geometry or data.
-test.use({serviceWorkers:'block'});
+test.use({serviceWorkers:'block',locale:'tr-TR'});
 
 test('CAD snapping menu is keyboard-visible and stays within a narrow viewport',async({page})=>{
   await page.setViewportSize({width:390,height:844});

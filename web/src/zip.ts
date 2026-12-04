@@ -64,10 +64,10 @@ export function zip(entries: readonly ZipEntry[]): Uint8Array {
   return output;
 }
 
-/** Read the editable payload from archives saved by Studio. */
+/** Read the editable payload from Serula project archives. */
 export function projectArchiveText(bytes: Uint8Array): string {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const fail = () => { throw Error('Invalid project ZIP. Open an archive saved by sparrow/studio.'); };
+  const fail = () => { throw Error('Invalid project ZIP. Open an archive saved by Serula Nesting.'); };
   const range = (offset: number, size: number) => { if (offset < 0 || size < 0 || offset + size > bytes.length) fail(); };
   let end = bytes.length - 22;
   for (; end >= Math.max(0, bytes.length - 65557); end--) {
@@ -88,7 +88,7 @@ export function projectArchiveText(bytes: Uint8Array): string {
     if (name === 'project.sparrow-project.json') {
       if (project !== undefined) return fail();
       // ponytail: Studio writes stored ZIPs; support deflate if opening repacked archives becomes useful.
-      if (view.getUint16(offset + 10, true) !== 0 || view.getUint16(offset + 8, true) & 1) throw Error('Open the original ZIP saved by sparrow/studio, or extract and open project.sparrow-project.json.');
+      if (view.getUint16(offset + 10, true) !== 0 || view.getUint16(offset + 8, true) & 1) throw Error('Open the original ZIP saved by Serula Nesting, or extract and open project.sparrow-project.json.');
       const size = view.getUint32(offset + 24, true), local = view.getUint32(offset + 42, true);
       if (size > 10 * 1024 * 1024 || size !== view.getUint32(offset + 20, true)) return fail();
       range(local, 30);
@@ -103,6 +103,6 @@ export function projectArchiveText(bytes: Uint8Array): string {
     offset += 46 + nameLength + extra + comment;
   }
   if (offset !== end) return fail();
-  if (project === undefined) throw Error('This ZIP does not contain a sparrow/studio project.');
+  if (project === undefined) throw Error('This ZIP does not contain a Serula Nesting project.');
   return project;
 }
