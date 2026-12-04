@@ -1,4 +1,4 @@
-﻿# Serula Nesting local transfer bridge. CorelDRAW only.
+﻿# Serula Nesting local transfer bridge.
 param([int]$Port=43842)
 $ErrorActionPreference='Stop'
 $origin='https://serula.site'
@@ -55,7 +55,7 @@ try {
     try{
       $req=$ctx.Request
       if($req.HttpMethod -eq 'GET' -and $req.Url.AbsolutePath -eq '/health'){
-        Reply $ctx 200 @{ok=$true;service='serula-bridge';version='1.8';supportedTargets=@('corel')}
+        Reply $ctx 200 @{ok=$true;service='serula-bridge';version='1.9';supportedTargets=@('corel','rdworks')}
         continue
       }
       if($req.Headers['Origin'] -ne $origin){
@@ -84,10 +84,21 @@ try {
       $target=[string]$payload.target
       $ticket=[string]$payload.ticket
       $dxf=[string]$payload.dxf
-      if($target -ne 'corel' -or $ticket -notmatch '^[a-f0-9]{64}$' -or
+      if($target -notin @('corel','rdworks') -or $ticket -notmatch '^[a-f0-9]{64}$' -or
         $dxf.Length -lt 20 -or $dxf -notmatch '(?m)^EOF\s*$'){
-        Reply $ctx 400 @{ok=$false;error='Geçersiz CorelDRAW aktarım verisi.'}
+        Reply $ctx 400 @{ok=$false;error='Geçersiz aktarım verisi.'}
         continue
+      }
+      if($target -eq 'rdworks'){
+        $rdworksPath=Join-Path ([IO.Path]::GetPathRoot($env:SystemRoot)) 'RDWorksV8\RDWorksV8.exe'
+        if(!(Test-Path -LiteralPath $rdworksPath -PathType Leaf)){
+          Reply $ctx 409 @{ok=$false;error='RDWorks V8 varsayılan kurulum konumunda bulunamadı.'}
+          continue
+        }
+        if(Get-Process -Name RDWorksV8 -ErrorAction SilentlyContinue){
+          Reply $ctx 409 @{ok=$false;error="Açık çiziminizi kaydedip RDWorks’ü kapatın ve aktarımı yeniden deneyin."}
+          continue
+        }
       }
       try{
         $permission=Invoke-RestMethod -Uri "$origin/api/transfer/redeem" -Method POST -ContentType 'application/json' -Body (@{ticket=$ticket;target=$target} | ConvertTo-Json -Compress) -TimeoutSec 15
@@ -98,6 +109,11 @@ try {
       }
       $tempPath=Join-Path $folder (([guid]::NewGuid().ToString('N'))+'.dxf')
       [System.IO.File]::WriteAllText($tempPath,$dxf,(New-Object System.Text.UTF8Encoding($false)))
+      if($target -eq 'rdworks'){
+        Start-Process -FilePath $rdworksPath -WorkingDirectory (Split-Path -Parent $rdworksPath) -ArgumentList ('"'+$tempPath+'"')
+        Reply $ctx 200 @{ok=$true;message='RDWorks DXF dosyasıyla başlatıldı.'}
+        continue
+      }
       $app=$null
       foreach($progId in (Get-CorelProgIds)){
         try{$app=New-Object -ComObject $progId;break}catch{}
