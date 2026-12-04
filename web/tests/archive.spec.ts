@@ -2,7 +2,7 @@ import {test,expect} from '@playwright/test';
 
 // The production isolation service worker intercepts same-origin API calls;
 // Playwright page.route only sees network requests when it is blocked.
-test.use({serviceWorkers:'block'});
+test.use({serviceWorkers:'block',locale:'tr-TR'});
 
 // Serula no longer offers Sparrow CLI ZIP export. Verify the supported DXF
 // flow does not download or charge an unauthenticated visitor.
@@ -18,6 +18,10 @@ test('DXF export requires authorization and never downloads after a 401 response
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.getByRole('button',{name:'Şekil ekle',exact:true}).click();
   await expect(page.locator('.part-row')).toHaveCount(1,{timeout:20000});
+  await page.getByLabel('Durdurma koşulu').selectOption('10');
+  await page.getByRole('button',{name:'Parçaları yerleştir',exact:true}).click();
+  await expect(page.locator('.run-state')).toContainText('Tamamlandı',{timeout:25000});
+  await page.getByRole('button',{name:'En iyi geçerli yerleşim',exact:true}).click();
   await expect(page.getByRole('button',{name:'DXF İndir',exact:true})).toBeEnabled();
   const download=page.waitForEvent('download',{timeout:4000}).then(()=>true,()=>false);
   await page.getByRole('button',{name:'DXF İndir',exact:true}).click();
