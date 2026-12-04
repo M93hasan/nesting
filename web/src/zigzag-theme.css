@@ -1,0 +1,90 @@
+/* ZigZag-inspired desktop presentation. Palette and dimensions based on
+ * simpsoka/zigzag src/studio/theme.rs, chrome.rs, dock.rs, dialog.rs (Apache-2.0).
+ * Original CSS implementation for Serula; no CAD geometry or event changes.
+ */
+:root{
+ --zz-toolbar:#f6f6f6;--zz-dock:#f2f2f2;--zz-header:#eaeaea;--zz-desk:#dedede;--zz-line:#d6d6d6;--zz-text:#1d1d1f;--zz-muted:#6e6e73;--zz-tertiary:#a0a0a5;--zz-accent:#007aff;--zz-control:#fff;--zz-control-line:#ccc;--zz-hover:#f7f7f7;--zz-pressed:#e8e8e8;--zz-selected:#dedee0;--zz-field:#fff;--zz-window:#fafafa;--zz-window-line:#d0d0d0;--zz-segment:#e3e3e5;--zz-warning:#ff9500;--zz-error:#ff3b30;--zz-danger-text:#a82720;--zz-shadow:0 6px 24px #0000002d;--zz-scale:1;--zz-font:-apple-system,BlinkMacSystemFont,Inter,"Segoe UI",Cantarell,"Helvetica Neue",Helvetica,Arial,"DejaVu Sans",sans-serif;--zz-radius:6px;--zz-bar:48px;--zz-foot:30px;color-scheme:light;
+}
+:root[data-serula-theme=dark]{--zz-toolbar:#2c2c2e;--zz-dock:#242426;--zz-header:#2c2c2e;--zz-desk:#18181a;--zz-line:#3a3a3c;--zz-text:#ebebf0;--zz-muted:#98989d;--zz-tertiary:#636366;--zz-accent:#0a84ff;--zz-control:#404044;--zz-control-line:#4e4e52;--zz-hover:#4c4c50;--zz-pressed:#5a5a5f;--zz-selected:#46464a;--zz-field:#1c1c1e;--zz-window:#28282a;--zz-window-line:#46464a;--zz-segment:#1c1c1e;--zz-warning:#ff9f0a;--zz-error:#ff453a;--zz-danger-text:#ff7770;--zz-shadow:0 6px 24px #0000006e;color-scheme:dark}
+:root[data-serula-density=compact]{--zz-bar:34px;--zz-foot:34px}
+:root body{font-family:var(--zz-font);background:var(--zz-desk);color:var(--zz-text);font-size:calc(13px * var(--zz-scale));line-height:1.35}
+:root #root :is(.app.shadcn-studio,.admin-page.shadcn-dashboard,.auth-screen.shadcn-auth,.design-editor-v2){font-family:var(--zz-font)!important;font-size:calc(13px * var(--zz-scale))!important;color:var(--zz-text);--accent:var(--zz-accent);--ink:var(--zz-text);--muted:var(--zz-muted);--border:var(--zz-line);--panel:var(--zz-dock);--page:var(--zz-desk);--radius-button:6px;--studio-ink:var(--zz-text);--studio-muted:var(--zz-muted);--studio-border:var(--zz-line);--studio-surface:var(--zz-dock);--studio-soft:var(--zz-hover);--studio-ring:var(--zz-accent);--studio-primary:var(--zz-accent);--studio-danger:var(--zz-danger-text);--sd-page:var(--zz-desk);--sd-card:var(--zz-dock);--sd-ink:var(--zz-text);--sd-muted:var(--zz-muted);--sd-border:var(--zz-line);--sd-primary:var(--zz-accent);--sd-hover:var(--zz-hover);--editor-ink:var(--zz-text);--editor-muted:var(--zz-muted);--editor-line:var(--zz-line);--editor-brand:var(--zz-accent);background:var(--zz-desk)}
+:root #root .app.shadcn-studio>:is(.header,.statusbar),:root #root .admin-page.shadcn-dashboard .admin-topbar,:root #root .design-editor-v2 :is(.editor-topbar,.editor-stage-toolbar){background:var(--zz-toolbar);color:var(--zz-text);border:1px solid var(--zz-line);border-radius:0;box-shadow:none}
+:root #root .app.shadcn-studio>.main-workspace{background:var(--zz-desk)}
+:root #root .app.shadcn-studio>.main-workspace>:is(.sidebar,.drawing-panel,.material-panel),:root #root .admin-page.shadcn-dashboard :is(.admin-sidebar,.admin-card,.admin-metric,.admin-selected-user,.admin-support-box,.admin-screen-view),:root #root .design-editor-v2 :is(.editor-sidebar,.editor-inspector){background:var(--zz-dock);color:var(--zz-text);border-color:var(--zz-line);border-radius:0;box-shadow:none}
+:root #root .app.shadcn-studio :is(.panel-title,.studio-canvas-heading),:root #root .admin-page.shadcn-dashboard :is(.admin-card-head,.admin-table-head){background:var(--zz-header);color:var(--zz-text);border-color:var(--zz-line);box-shadow:none}
+:root #root .app.shadcn-studio :is(.serula-brand strong,.panel-title h2,.studio-canvas-heading h1),:root #root .admin-page.shadcn-dashboard :is(.admin-brand strong,.admin-card-head h2,.admin-heading h1),:root #root .design-editor-v2 .editor-brand strong{color:var(--zz-text);font-size:calc(15px * var(--zz-scale));font-weight:600;letter-spacing:normal}
+:root #root :is(.app.shadcn-studio,.admin-page.shadcn-dashboard,.design-editor-v2,.auth-screen.shadcn-auth) :is(small,.muted,.tagline,.studio-canvas-context,.studio-canvas-eyebrow,.import-formats,.sd-breadcrumb,.editor-section-label){color:var(--zz-muted);font-size:calc(11px * var(--zz-scale));letter-spacing:normal}
+:root #root :is(.app.shadcn-studio,.admin-page.shadcn-dashboard,.design-editor-v2,.auth-screen.shadcn-auth) :is(button,a.button,summary,input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea){font-family:var(--zz-font);font-size:calc(13px * var(--zz-scale));font-weight:400;border-radius:6px;box-shadow:none}
+:root #root :is(.app.shadcn-studio,.admin-page.shadcn-dashboard,.design-editor-v2,.auth-screen.shadcn-auth) :is(button:not(.part-select),a.button,select,summary){background:var(--zz-control);color:var(--zz-text);border-color:var(--zz-control-line)}
+:root #root :is(.app.shadcn-studio,.admin-page.shadcn-dashboard,.design-editor-v2,.auth-screen.shadcn-auth) :is(button:not(.part-select),a.button,summary):hover:not(:disabled){background:var(--zz-hover);color:var(--zz-text);border-color:var(--zz-control-line)}
+:root #root :is(.app.shadcn-studio,.admin-page.shadcn-dashboard,.design-editor-v2,.auth-screen.shadcn-auth) :is(button,a.button):active:not(:disabled){background:var(--zz-pressed)}
+:root #root :is(.app.shadcn-studio,.admin-page.shadcn-dashboard,.design-editor-v2,.auth-screen.shadcn-auth) :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea){background:var(--zz-field);color:var(--zz-text);border:1px solid var(--zz-control-line);accent-color:var(--zz-accent)}
+:root #root :is(.app.shadcn-studio,.admin-page.shadcn-dashboard,.design-editor-v2,.auth-screen.shadcn-auth) :is(input,button,a,summary,select,textarea):focus-visible{outline:2px solid var(--zz-accent);outline-offset:2px}
+:root #root :is(.app.shadcn-studio,.admin-page.shadcn-dashboard,.design-editor-v2,.auth-screen.shadcn-auth) :is(input[type=checkbox],input[type=radio]){accent-color:var(--zz-accent)}
+:root #root :is(.app.shadcn-studio,.admin-page.shadcn-dashboard,.design-editor-v2,.auth-screen.shadcn-auth) :is(button.primary,.run-button:not(.stop-button),.reference-launch,.download-button:not(.corel-transfer-button),.editor-publish-button,.auth-login-submit){background:var(--zz-accent)!important;color:#fff!important;border-color:var(--zz-accent)!important;font-weight:600}
+:root #root :is(.app.shadcn-studio,.admin-page.shadcn-dashboard,.design-editor-v2,.auth-screen.shadcn-auth) :is(button.primary,.run-button:not(.stop-button),.download-button:not(.corel-transfer-button),.editor-publish-button,.auth-login-submit):hover:not(:disabled){filter:brightness(.92)}
+:root #root :is(.app.shadcn-studio,.admin-page.shadcn-dashboard,.design-editor-v2,.auth-screen.shadcn-auth) :is(button:disabled,input:disabled,select:disabled){opacity:.55;cursor:not-allowed}
+:root #root :is(.app.shadcn-studio,.admin-page.shadcn-dashboard) :is(.danger-button,.stop-button,.field-error,.error-banner,.auth-error){color:var(--zz-danger-text);border-color:var(--zz-error)}
+:root #root .app.shadcn-studio :is(.parts-list,.part-row,.part-select,.production-series,.part-properties-disclosure,.solver-options,.material-settings,.result-details){background:var(--zz-dock);color:var(--zz-text);border-color:var(--zz-line);box-shadow:none;border-radius:6px}
+:root #root .app.shadcn-studio .part-row:hover{background:var(--zz-hover)}
+:root #root .app.shadcn-studio .part-row.selected{background:var(--zz-selected);border-color:var(--zz-accent)}
+:root #root .app.shadcn-studio .part-select{border:0;background:transparent;text-align:left}
+:root #root .app.shadcn-studio .part-select>span{color:var(--zz-text)}
+:root #root .app.shadcn-studio :is(.canvas-wrap,.drawing-panel){background:var(--zz-desk)}
+:root #root .app.shadcn-studio :is(.canvas-tools,.material-size-badge,.project-status,.canvas-hint,.result-mode,.series-multiplier,.empty-project,.statusbar .metrics>span){background:var(--zz-toolbar);color:var(--zz-text);border-color:var(--zz-line);border-radius:6px;box-shadow:none}
+:root #root .app.shadcn-studio .coordinate-rulers>rect{fill:var(--zz-toolbar)}
+:root #root .app.shadcn-studio .coordinate-rulers>text{fill:var(--zz-muted)}
+:root #root .app.shadcn-studio .coordinate-rulers>path{stroke:var(--zz-muted)}
+:root #root .app.shadcn-studio .coordinate-grid>path{stroke:var(--zz-line)}
+:root #root .app.shadcn-studio .coordinate-grid>path.origin{stroke:var(--zz-muted)}
+/* Geometry colors and SVG hit targets remain independent of UI appearance. */
+:root #root .app.shadcn-studio .material-frame>text{fill:var(--zz-text)}
+:root #root .app.shadcn-studio :is(.canvas-tools>button,button[aria-pressed=true]:not(.part-select),.result-mode button[aria-pressed=true]),:root #root .admin-page.shadcn-dashboard .admin-sidebar nav button[aria-current=page]{color:var(--zz-accent);background:var(--zz-selected);border-color:var(--zz-control-line)}
+:root #root .app.shadcn-studio .canvas-tools>button:not([aria-pressed=true]){background:transparent;color:var(--zz-muted);border-color:transparent}
+:root #root .app.shadcn-studio .canvas-tools>button svg:not(.workspace-svg){width:16px;height:16px}
+:root #root .app.shadcn-studio :is(dialog.modal,.cad-snapping>div,.auth-account-dropdown,.corel-bridge-prompt,.project-menu>div),:root #root .auth-screen.shadcn-auth .auth-card,:root #root .auth-screen.shadcn-auth.auth-overlay .auth-card.auth-card--serula-login{background:var(--zz-window);color:var(--zz-text);border:1px solid var(--zz-window-line);border-radius:12px;box-shadow:var(--zz-shadow)}
+:root #root .app.shadcn-studio dialog.modal{padding:16px;gap:12px}
+:root #root .app.shadcn-studio dialog.modal h2{color:var(--zz-text);font-size:calc(15px * var(--zz-scale));font-weight:600}
+:root #root .auth-screen.shadcn-auth.auth-overlay .auth-card--serula-login :is(h1,label,p,small){color:var(--zz-text)}
+:root #root .auth-screen.shadcn-auth.auth-overlay .auth-card--serula-login :is(input:not([type=checkbox]):not([type=radio]),select){background:var(--zz-field);color:var(--zz-text);border:1px solid var(--zz-control-line);border-radius:6px}
+:root #root .auth-screen.shadcn-auth.auth-overlay .auth-card--serula-login :is(.auth-tabs,.auth-or span){background:var(--zz-segment);color:var(--zz-muted);border-radius:6px}
+:root #root .auth-screen.shadcn-auth.auth-overlay .auth-card--serula-login .auth-tabs button.active{background:var(--zz-control);color:var(--zz-text);border-radius:4px}
+:root #root .auth-screen.shadcn-auth.auth-overlay .auth-card--serula-login .auth-google-button{background:var(--zz-control);color:var(--zz-text);border-color:var(--zz-control-line);border-radius:6px}
+:root #root .app.shadcn-studio #serula-account-slot :is(.auth-account-menu>summary,.auth-login-header,.auth-avatar){background:var(--zz-control);color:var(--zz-text);border-color:var(--zz-control-line);border-radius:6px}
+:root #root .admin-page.shadcn-dashboard .admin-main,:root #root .design-editor-v2 .editor-stage-area{background:var(--zz-desk)}
+:root #root .admin-page.shadcn-dashboard:not(.admin-mobile-page) .admin-sidebar{background:var(--zz-dock);color:var(--zz-text)}
+:root #root .admin-page.shadcn-dashboard .admin-sidebar nav button:not([aria-current=page]){background:transparent;color:var(--zz-text)}
+:root #root .admin-page.shadcn-dashboard :is(.admin-user-row,.admin-user-row:nth-child(odd),.admin-settings-grid,.sd-search-field,.sd-chart-track,.admin-security-note){background:var(--zz-dock);color:var(--zz-text);border-color:var(--zz-line)}
+:root #root .admin-page.shadcn-dashboard .admin-user-row:hover{background:var(--zz-hover)}
+:root #root .admin-page.shadcn-dashboard .sd-chart-bar{background:var(--zz-accent)}
+:root #root .design-editor-v2 :is(.editor-layer,.editor-history-entry,.editor-page-selected,.editor-sidebar-tabs){border-color:var(--zz-line);background:var(--zz-dock);color:var(--zz-text)}
+:root #root .design-editor-v2 .editor-layer.is-selected{background:var(--zz-selected)}
+:root #root .zz-appearance{position:relative;flex:none}
+:root #root .zz-appearance>summary{display:grid;place-items:center;list-style:none;width:30px;height:30px;min-height:30px;padding:4px;border:1px solid var(--zz-control-line);cursor:pointer}
+:root #root .zz-appearance>summary::-webkit-details-marker{display:none}
+:root #root .zz-appearance-popover{position:absolute;top:calc(100% + 6px);right:0;z-index:80;min-width:210px;padding:12px;display:grid;gap:8px;background:var(--zz-window);color:var(--zz-text);border:1px solid var(--zz-window-line);border-radius:8px;box-shadow:var(--zz-shadow)}
+:root #root .zz-appearance-popover label{display:grid;grid-template-columns:1fr 100px;align-items:center;gap:8px;font-size:12px}
+:root #root .zz-appearance-popover select{width:100%;min-height:26px}
+:root #root :is(.app.shadcn-studio,.admin-page.shadcn-dashboard) ::-webkit-scrollbar{width:7px;height:7px}
+:root #root :is(.app.shadcn-studio,.admin-page.shadcn-dashboard) ::-webkit-scrollbar-thumb{background:var(--zz-control-line);border-radius:6px}
+@media(min-width:1100px){
+ :root #root .app.shadcn-studio>.header{height:auto;min-height:calc(var(--zz-bar) * var(--zz-scale));padding:4px 10px;gap:8px}
+ :root #root .app.shadcn-studio>.main-workspace{gap:0;padding:0}
+ :root #root .app.shadcn-studio>.main-workspace>:is(.sidebar,.drawing-panel,.material-panel){border-radius:0}
+ :root #root .app.shadcn-studio .panel-title,:root #root .app.shadcn-studio .studio-canvas-heading{min-height:calc(26px * var(--zz-scale));padding:4px 8px;gap:4px}
+ :root #root .app.shadcn-studio .studio-canvas-heading h1,:root #root .app.shadcn-studio .panel-title h2{font-size:calc(13px * var(--zz-scale));line-height:1.25}
+ :root #root .app.shadcn-studio :is(.material-panel .settings,.part-settings){padding:12px;gap:8px}
+ :root #root .app.shadcn-studio>.statusbar{min-height:calc(var(--zz-foot) * var(--zz-scale));height:auto;padding:4px 8px;gap:8px;flex-wrap:wrap}
+ :root #root .app.shadcn-studio :is(button:not(.part-select):not(.text-button),select,input:not([type=checkbox]):not([type=radio]):not([type=file])){min-height:calc(24px * var(--zz-scale));height:auto;padding:3px 8px;font-size:calc(13px * var(--zz-scale));border-radius:6px}
+ :root #root .app.shadcn-studio :is(.run-button,.export-actions button,.modal-actions button){min-height:calc(28px * var(--zz-scale))}
+ :root #root .app.shadcn-studio .canvas-tools>button{min-width:26px;min-height:26px;padding:3px}
+ :root #root .app.shadcn-studio #parts-settings .part-row>input{min-height:24px;padding:2px 4px}
+ :root #root .app.shadcn-studio #parts-settings .part-row>.remove-part{min-height:26px;min-width:26px;width:26px}
+ :root #root .app.shadcn-studio #parts-settings .part-row{padding:3px 5px;gap:4px}
+ :root #root .app.shadcn-studio .header nav{gap:4px}
+ :root #root .app.shadcn-studio .header nav>button{padding:3px 6px}
+ :root #root .app.shadcn-studio .statusbar .metrics>span{font-size:calc(11px * var(--zz-scale));padding:3px 5px}
+}
+@media(max-width:699px){:root #root .zz-appearance>summary{width:36px;height:36px;min-height:36px}:root #root .zz-appearance-popover{right:0;max-width:calc(100vw - 24px)}}
+@media(prefers-reduced-motion:reduce){:root #root *{scroll-behavior:auto!important}}

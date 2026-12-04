@@ -8,6 +8,9 @@ import './slate-ambience.css';
 import './compact-workspace.css';
 import './otp-form.css';
 import './auth-login-template.css';
+import './zigzag-theme.css';
+import {installAppearance} from './presentation/appearance';
+installAppearance();
 
 
 
