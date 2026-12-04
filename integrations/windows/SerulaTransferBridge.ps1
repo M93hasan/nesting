@@ -13,27 +13,33 @@ try {$listener.Start()}catch {
   Write-Host "Serula Bridge dinleyemiyor. URL ACL ve portu kontrol edin."
   throw
 }
-function Get-CorelProgIds {
-  # Prefer the registered default, then try installed releases from newest to oldest.
-  'CorelDRAW.Application'
-  $majors = foreach ($view in @('Registry64','Registry32')) {
-    $root = $null
-    try {
-      $root = [Microsoft.Win32.RegistryKey]::OpenBaseKey('ClassesRoot', $view)
-      foreach ($name in $root.GetSubKeyNames()) {
-        if ($name -match '^CorelDRAW\.Application\.(\d{1,5})$') {
-          [int]$Matches[1]
-        }
-      }
-    } catch {
-      Write-Verbose "CorelDRAW registry view unavailable: $view"
-    } finally {
-      if ($root) { $root.Dispose() }
+function Get-CorelExecutable {
+  $paths = @()
+  foreach ($hive in @('CurrentUser','LocalMachine')) {
+    foreach ($view in @('Registry64','Registry32')) {
+      $root=$null; $key=$null
+      try {
+        $root=[Microsoft.Win32.RegistryKey]::OpenBaseKey($hive,$view)
+        $key=$root.OpenSubKey('SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\CorelDRW.exe')
+        if($key){$paths += [string]$key.GetValue('')}
+      } catch {} finally {if($key){$key.Dispose()};if($root){$root.Dispose()}}
     }
   }
-  foreach ($major in ($majors | Sort-Object -Descending -Unique)) {
-    "CorelDRAW.Application.$major"
+  foreach($root in @($env:ProgramFiles,${env:ProgramFiles(x86)}) | Where-Object {$_} | Select-Object -Unique){
+    $corel=Join-Path $root 'Corel'
+    if(Test-Path -LiteralPath $corel){
+      foreach($suite in (Get-ChildItem -LiteralPath $corel -Directory -ErrorAction SilentlyContinue | Sort-Object Name -Descending)){
+        foreach($relative in @('Programs64\CorelDRW.exe','Programs\CorelDRW.exe','Draw\CorelDRW.exe')){
+          $paths += Join-Path $suite.FullName $relative
+        }
+      }
+    }
   }
+  foreach($path in $paths){
+    $path=$path.Trim().Trim('"')
+    if($path -and [IO.Path]::GetFileName($path) -ieq 'CorelDRW.exe' -and (Test-Path -LiteralPath $path -PathType Leaf)){return $path}
+  }
+  throw 'CorelDRAW çalıştırılabilir dosyası bulunamadı. CorelDRAW kurulumunu kontrol edin.'
 }
 function Reply($context,[int]$status,$payload){
   $response=$context.Response
@@ -55,7 +61,7 @@ try {
     try{
       $req=$ctx.Request
       if($req.HttpMethod -eq 'GET' -and $req.Url.AbsolutePath -eq '/health'){
-        Reply $ctx 200 @{ok=$true;service='serula-bridge';version='1.10';supportedTargets=@('corel','rdworks')}
+        Reply $ctx 200 @{ok=$true;service='serula-bridge';version='1.11';supportedTargets=@('corel','rdworks')}
         continue
       }
       if($req.Headers['Origin'] -ne $origin){
@@ -100,6 +106,7 @@ try {
           continue
         }
       }
+      if($target -eq 'corel'){$corelPath=Get-CorelExecutable}
       try{
         $permission=Invoke-RestMethod -Uri "$origin/api/transfer/redeem" -Method POST -ContentType 'application/json' -Body (@{ticket=$ticket;target=$target} | ConvertTo-Json -Compress) -TimeoutSec 15
         if($permission.ok -ne $true){throw 'Yetki reddedildi.'}
@@ -114,15 +121,9 @@ try {
         Reply $ctx 200 @{ok=$true;message='RDWorks DXF dosyasıyla başlatıldı.'}
         continue
       }
-      $app=$null
-      foreach($progId in (Get-CorelProgIds)){
-        try{$app=New-Object -ComObject $progId;break}catch{}
-      }
-      if($null -eq $app){throw 'CorelDRAW COM otomasyonu bulunamadı. Program kurulu mu?'}
-      # Some CorelDRAW COM versions do not expose a writable Visible property.
-      try { $app.Visible=$true } catch { Write-Verbose 'CorelDRAW visibility is not configurable.' }
-      $null=$app.OpenDocument($tempPath)
-      Reply $ctx 200 @{ok=$true;message='DXF CorelDRAW uygulamasında açıldı.'}
+      # Launch the actual CAD executable, not a version-dependent COM proxy.
+      Start-Process -FilePath $corelPath -WorkingDirectory (Split-Path -Parent $corelPath) -ArgumentList ('"'+$tempPath+'"')
+      Reply $ctx 200 @{ok=$true;message='DXF CorelDRAW uygulamasına gönderildi. Açılan çizimi ve ölçüleri kontrol edin.'}
     }catch{
       try{Reply $ctx 500 @{ok=$false;error=$_.Exception.Message}}catch{}
     }
