@@ -4,7 +4,7 @@ Sürüm 0.1.19. Windows 10/11 x64 için çevrim içi masaüstü başlatıcısı.
 
 ## Kullanım
 
-Güncel web sürümünü açar; plaka ölçüleri, hesap, lisans, Serula AI ve DXF özellikleri sunucudaki web sürümünden gelir. Gemini ve CorelDRAW aktarımı ayrıca ilgili izinleri ve çalışan yerel Bridge'i gerektirir.
+Güncel web sürümünü açar; plaka ölçüleri, hesap, lisans ve DXF özellikleri sunucudaki web sürümünden gelir. CorelDRAW aktarımı çalışan yerel Bridge'i gerektirir.
 
 GitHub Actions > Serula Windows desktop > başarılı çalışma > Serula-Windows-x64 artifact ZIP dosyasını indirin ve çıkarın. Serula.exe taşınabilir olarak çalışır. İsteğe bağlı olarak PowerShell'de Install-Serula.ps1 çalıştırarak kullanıcıya özel masaüstü ve Başlat menüsü kısayollarını oluşturun. Uninstall-Serula.ps1 bunları kaldırır; hesap ve köprü verileri korunur. İmzalanmamış test derlemesi SmartScreen uyarısı gösterebilir; kurumsal imzalama bu PR kapsamı dışındadır.
 
