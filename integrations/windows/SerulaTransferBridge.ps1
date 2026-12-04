@@ -35,6 +35,67 @@ function Get-CorelProgIds {
     "CorelDRAW.Application.$major"
   }
 }
+function Find-RDWorks {
+  $namePattern = '^RDWorks(?:V[0-9]+)?\.exe$'
+  $appPaths = 'Microsoft\Windows\CurrentVersion\App Paths'
+  if ($env:SERULA_RDWORKS_PATH) {
+    $override = [Environment]::ExpandEnvironmentVariables($env:SERULA_RDWORKS_PATH.Trim().Trim('"'))
+    if ([IO.Path]::IsPathRooted($override) -and [IO.Path]::GetExtension($override) -eq '.exe' -and
+        (Test-Path -LiteralPath $override -PathType Leaf)) { return $override }
+  }
+  $uninstall = 'Microsoft\Windows\CurrentVersion\Uninstall'
+  $candidates = @(
+    foreach ($hive in @('HKCU:', 'HKLM:')) {
+      foreach ($prefix in @('', 'WOW6432Node\')) {
+        $registry = "$hive\SOFTWARE\" + $prefix
+        Get-ChildItem -LiteralPath ($registry + $appPaths) -ErrorAction SilentlyContinue |
+          Where-Object { $_.PSChildName -match $namePattern } |
+          ForEach-Object { $_.GetValue('') }
+        Get-ItemProperty -Path ($registry + $uninstall + '\*') -ErrorAction SilentlyContinue |
+          Where-Object { $_.DisplayName -match 'RDWorks' -and $_.InstallLocation } |
+          ForEach-Object {
+            if (Test-Path -LiteralPath $_.InstallLocation.Trim('"') -PathType Container) {
+              Get-ChildItem -LiteralPath $_.InstallLocation.Trim('"') -Filter 'RDWorks*.exe' -File -ErrorAction SilentlyContinue |
+                Where-Object { $_.Name -match $namePattern } | Select-Object -ExpandProperty FullName
+            }
+          }
+      }
+    }
+    $roots = @($env:ProgramFiles, ${env:ProgramFiles(x86)}, $env:LOCALAPPDATA,
+      (Join-Path $env:LOCALAPPDATA 'Programs'))
+    $roots += [IO.DriveInfo]::GetDrives() |
+      Where-Object { $_.DriveType -eq [IO.DriveType]::Fixed -and $_.IsReady } |
+      ForEach-Object { $_.RootDirectory.FullName }
+    foreach ($root in ($roots | Where-Object { $_ } | Select-Object -Unique)) {
+      foreach ($parent in @($root, (Join-Path $root 'Ruida'))) {
+        Get-ChildItem -LiteralPath $parent -Filter 'RDWorks*' -Directory -ErrorAction SilentlyContinue |
+          ForEach-Object {
+            Get-ChildItem -LiteralPath $_.FullName -Filter 'RDWorks*.exe' -File -ErrorAction SilentlyContinue |
+              Where-Object { $_.Name -match $namePattern } | Select-Object -ExpandProperty FullName
+          }
+      }
+    }
+  )
+  foreach ($candidate in $candidates) {
+    if (!$candidate) { continue }
+    $path = [Environment]::ExpandEnvironmentVariables($candidate.Trim().Trim('"'))
+    if ([IO.Path]::IsPathRooted($path) -and [IO.Path]::GetFileName($path) -match $namePattern -and
+        (Test-Path -LiteralPath $path -PathType Leaf)) { return $path }
+  }
+
+  $shell = New-Object -ComObject WScript.Shell
+  try {
+    foreach ($location in @('Programs', 'CommonPrograms', 'DesktopDirectory', 'CommonDesktopDirectory')) {
+      $directory = [Environment]::GetFolderPath($location)
+      if (!$directory) { continue }
+      $shortcuts = Get-ChildItem -LiteralPath $directory -Filter '*RDWorks*.lnk' -File -Recurse -ErrorAction SilentlyContinue
+      foreach ($shortcut in $shortcuts) {
+        $path = $shell.CreateShortcut($shortcut.FullName).TargetPath
+        if ([IO.Path]::GetFileName($path) -match $namePattern -and (Test-Path -LiteralPath $path -PathType Leaf)) { return $path }
+      }
+    }
+  } finally { $null = [Runtime.InteropServices.Marshal]::ReleaseComObject($shell) }
+}
 function Reply($context,[int]$status,$payload){
   $response=$context.Response
   $response.StatusCode=$status
@@ -55,7 +116,7 @@ try {
     try{
       $req=$ctx.Request
       if($req.HttpMethod -eq 'GET' -and $req.Url.AbsolutePath -eq '/health'){
-        Reply $ctx 200 @{ok=$true;service='serula-bridge';version='1.9';supportedTargets=@('corel','rdworks')}
+        Reply $ctx 200 @{ok=$true;service='serula-bridge';version='1.10';supportedTargets=@('corel','rdworks')}
         continue
       }
       if($req.Headers['Origin'] -ne $origin){
@@ -90,12 +151,12 @@ try {
         continue
       }
       if($target -eq 'rdworks'){
-        $rdworksPath=Join-Path ([IO.Path]::GetPathRoot($env:SystemRoot)) 'RDWorksV8\RDWorksV8.exe'
-        if(!(Test-Path -LiteralPath $rdworksPath -PathType Leaf)){
-          Reply $ctx 409 @{ok=$false;error='RDWorks V8 varsayılan kurulum konumunda bulunamadı.'}
+        $rdworksPath=Find-RDWorks
+        if(!$rdworksPath){
+          Reply $ctx 409 @{ok=$false;error='RDWorks bulunamadı. RDWorks için bir Başlat menüsü kısayolu oluşturun veya SERULA_RDWORKS_PATH kullanıcı değişkenini programın .exe yoluna ayarlayıp köprüyü yeniden başlatın.'}
           continue
         }
-        if(Get-Process -Name RDWorksV8 -ErrorAction SilentlyContinue){
+        if(Get-Process -Name ([IO.Path]::GetFileNameWithoutExtension($rdworksPath)) -ErrorAction SilentlyContinue){
           Reply $ctx 409 @{ok=$false;error="Açık çiziminizi kaydedip RDWorks’ü kapatın ve aktarımı yeniden deneyin."}
           continue
         }
@@ -111,7 +172,7 @@ try {
       [System.IO.File]::WriteAllText($tempPath,$dxf,(New-Object System.Text.UTF8Encoding($false)))
       if($target -eq 'rdworks'){
         Start-Process -FilePath $rdworksPath -WorkingDirectory (Split-Path -Parent $rdworksPath) -ArgumentList ('"'+$tempPath+'"')
-        Reply $ctx 200 @{ok=$true;message='RDWorks DXF dosyasıyla başlatıldı.'}
+        Reply $ctx 200 @{ok=$true;message="RDWorks başlatıldı. Çizim otomatik açılmazsa Dosya → İçe Aktar ile şu DXF’yi açın: $tempPath"}
         continue
       }
       $app=$null
