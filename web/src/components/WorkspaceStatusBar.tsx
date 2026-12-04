@@ -24,7 +24,7 @@ export default function WorkspaceStatusBar({blocks,editableHeadings,running,busy
   improvement: {explore:number;compress:number} | false | undefined;
   bridgeInstallPrompt: boolean;
   exportBlockedReason: string | undefined;
-  onTransfer: ()=>void;
+  onTransfer: (target:'corel'|'rdworks')=>void;
   onExport: ()=>void;
   onDismissBridgePrompt: ()=>void;
 }) {
@@ -35,13 +35,13 @@ export default function WorkspaceStatusBar({blocks,editableHeadings,running,busy
       <div className="run-status"><span className="status-symbol" aria-hidden="true"><i className={running||busy?'active':undefined}/></span><span role="status" className="run-state"><span>{busy?'Girdiler kontrol ediliyor':loadingExample?'Örnek yükleniyor…':solver.state==='Running'&&solver.phase?(solver.skipping?'Geçiliyor…':solver.phase):solver.state}</span>{(running||solver.state==='Complete'||solver.state==='Stopped')&&<span className="run-elapsed">{solver.elapsed.toFixed(1)} s</span>}</span>{solver.workers&&<small className="worker-status" title={solver.workers.reason} data-worker-count={solver.workers.actual}>{`${solver.workers.actual} çözücü işçisi`}{solver.workers.requested?` / ${solver.workers.requested} istendi`:' · otomatik'}{solver.workers.reason&&' · yedek'}</small>}</div>
       <div className="metrics"><span>{materialType==='sheet'?'Kullanılan plaka':showingLive?'En iyi geçerli uzunluk':'Kullanılan uzunluk'} <strong>{result?(materialType==='sheet'?String(result.sheetCount??1):`${length(result.usedLengthMm)} ${unit}`):'—'}</strong></span>{materialType==='sheet'&&result&&occupiedSheets.length>0&&<><span>{occupiedSheets.length>1?'En büyük yerleşim genişliği':'Yerleşim genişliği'} <strong>{cm(maxWidth)} cm</strong></span><span>{occupiedSheets.length>1?'En büyük yerleşim uzunluğu':'Yerleşim uzunluğu'} <strong>{cm(maxLength)} cm</strong></span>{occupiedSheets.length>1&&<details><summary>Plaka ölçüleri</summary><div style={{maxHeight:180,overflowY:'auto'}}>{occupiedSheets.map(s=><div key={s.sheetIndex}>Plaka {s.sheetIndex+1}: {cm(s.widthMm)} × {cm(s.lengthMm)} cm</div>)}</div></details>}</>}<span>Malzeme verimliliği <strong>{result?`${utilization.toFixed(2)}%`:'—'}</strong></span><span>Fire <strong>{result?`${waste.toFixed(2)}%`:'—'}</strong></span>{improvement&&materialType!=='sheet'&&<span title="Keşif: ilk geçerli uzunluktan azalma. Sıkıştırma: en iyi keşif uzunluğundan ek azalma.">İyileştirme keşfet / sıkıştır <strong>{improvement.explore.toFixed(1)}% / {improvement.compress.toFixed(1)}%</strong></span>}</div>
       <div className="export-actions"><div className="corel-transfer-control">
-          <button type="button" disabled={busy} className="download-button corel-transfer-button" title="CorelDRAW'a dosya indirmeden aktar; Windows Serula Bridge gerekir" onClick={onTransfer}>
+          <button type="button" disabled={busy} className="download-button corel-transfer-button" title="CorelDRAW'a dosya indirmeden aktar; Windows Serula Bridge gerekir" onClick={()=>onTransfer('corel')}>
             <img className="corel-transfer-logo" src={`${import.meta.env.BASE_URL}corel-button-logo.svg`} width="24" height="24" alt="" aria-hidden="true"/>
             <span>{editableHeadings?.corelButton?.text??"CorelDRAW'a Aktar"}</span>
           </button>
           {bridgeInstallPrompt&&<div className="corel-bridge-prompt" role="alert">
             <strong>Serula Bridge bağlantısı kurulamadı</strong>
-            <p>Köprü eksik veya çalışmıyor olabilir. Kurulumu çalıştırın, ardından CorelDRAW'a Aktar düğmesine yeniden basın. Köprü çalışıyorsa Chrome'un yerel ağ erişim iznini kontrol edin.</p>
+            <p>Köprü eksik veya çalışmıyor olabilir. Kurulumu çalıştırın, ardından aktarım düğmesine yeniden basın. Köprü çalışıyorsa Chrome'un yerel ağ erişim iznini kontrol edin.</p>
             <div className="corel-bridge-prompt-actions">
               <a className="button" download="Serula-Kur.cmd" href={`${import.meta.env.BASE_URL}downloads/Serula-Kur.cmd`}>Köprüyü Kur / Onar (.cmd)</a>
               <a href="http://127.0.0.1:43842/health" target="_blank" rel="noopener noreferrer">Bağlantıyı kontrol et</a>
@@ -49,6 +49,9 @@ export default function WorkspaceStatusBar({blocks,editableHeadings,running,busy
             </div>
           </div>}
         </div>
+        <button type="button" disabled={busy} className="download-button rdworks-transfer-button" title="RDWorks’e aktar; Windows Serula Bridge gerekir" onClick={()=>onTransfer('rdworks')}>
+          <span>RDWorks’e Aktar</span>
+        </button>
         <span className="download-control" tabIndex={exportBlockedReason?0:undefined} aria-describedby={exportBlockedReason?'download-tooltip':undefined}><button disabled={!!exportBlockedReason} className="download-button" onClick={onExport}><svg className="download-button__icon" aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M12 3v11m0 0 4-4m-4 4-4-4M5 17v2a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg><span>{editableHeadings?.downloadButton?.text??'DXF İndir'}</span></button>{exportBlockedReason&&<span id="download-tooltip" role="tooltip" className="compression-tooltip">{exportBlockedReason}</span>}</span></div>
 
     </footer>;

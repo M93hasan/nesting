@@ -574,9 +574,10 @@ export default function App({initialDocument=emptyProject(),initialError='',load
       setDownloadedResult(true);setExported({document:doc,result});return true;
     } catch(e){setError(String(e));return false;}finally{setBusy(false);}
   }
-  async function transferLayout(target:'corel') {
+  async function transferLayout(target:'corel'|'rdworks') {
+    const application=target==='corel'?'CorelDRAW':'RDWorks';
     if(exportBlockedReason||!doc.parts.some(part=>part.quantity>0)){setError(exportBlockedReason||'Aktarılacak parça bulunamadı.');return;}
-    if(!transferAccess.corel){setError('CorelDRAW için kullanıcı girişi, geçerli lisans ve yönetici izni gerekli.');return;}
+    if(!transferAccess[target]){setError(`${application} için kullanıcı girişi, geçerli lisans ve yönetici izni gerekli.`);return;}
     setBusy(true);setError('');setBridgeInstallPrompt(false);
     let bridgePreflight=true;
     try{
@@ -584,9 +585,11 @@ export default function App({initialDocument=emptyProject(),initialError='',load
       // a one-use server ticket. The Windows installer is always accessible
       // from Hakkında > Otomatik Aktarım Köprüsü.
       const ready=await fetch('http://127.0.0.1:43842/health',{cache:'no-store',signal:AbortSignal.timeout(5000)});
-      const health=await ready.json() as {ok?:boolean;service?:string;version?:string};
+      const health=await ready.json() as {ok?:boolean;service?:string;version?:string;supportedTargets?:string[]};
       if(!ready.ok||health.ok!==true||health.service!=='serula-bridge')
         throw Error('Windows aktarım köprüsü çalışmıyor. Hakkında > Otomatik Aktarım Köprüsü bölümünden kurulum yapın.');
+      if(target==='rdworks'&&!health.supportedTargets?.includes(target))
+        throw Error('RDWorks aktarımı için Serula Bridge güncellemesi gerekli.');
       bridgePreflight=false;
       // Prepare DXF before obtaining a short-lived one-use ticket. Large DXF
       // exports can otherwise cause the ticket to expire before redemption.
@@ -601,9 +604,9 @@ export default function App({initialDocument=emptyProject(),initialError='',load
         body:JSON.stringify({target,ticket:permit.ticket,dxf,fileName:exportAd+'.dxf'})});
       const response=await bridge.json() as {ok?:boolean;status?:string;message?:string;error?:string;filePath?:string;manualImportRequired?:boolean};
       if(!bridge.ok||response.ok!==true){
-        throw Error(response.error||response.message||'CorelDRAW aktarımı başarısız.');
+        throw Error(response.error||response.message||`${application} aktarımı başarısız.`);
       }
-      setError(response.message||'DXF CorelDRAW uygulamasına aktarıldı.');
+      setError(response.message||`DXF ${application} uygulamasına aktarıldı.`);
     }catch(e){
       if(bridgePreflight)setBridgeInstallPrompt(true);
       const message=e instanceof TypeError
@@ -635,7 +638,7 @@ export default function App({initialDocument=emptyProject(),initialError='',load
       actions:'.app > .statusbar',
       runButton:'.app .run-button.reference-launch',
       corelButton:'.app .download-button.corel-transfer-button',
-      downloadButton:'.app .export-actions .download-button:not(.corel-transfer-button)',
+      downloadButton:'.app .export-actions .download-control .download-button',
       brand:'.app .brand-block',
       projectBar:'.app .header-primary.project-bar',
       partsList:'.app .parts-list',
@@ -773,7 +776,7 @@ export default function App({initialDocument=emptyProject(),initialError='',load
       requestPlacement={requestPlacement} result={result} materialType={doc.settings.materialType} occupiedSheets={occupiedSheets}
       showingLive={showingLive} length={length} unit={unit} utilization={utilization} waste={waste}
       improvement={improvement} bridgeInstallPrompt={bridgeInstallPrompt} exportBlockedReason={exportBlockedReason}
-      onTransfer={()=>void transferLayout('corel')} onExport={()=>void exportLayout()}
+      onTransfer={target=>void transferLayout(target)} onExport={()=>void exportLayout()}
       onDismissBridgePrompt={()=>setBridgeInstallPrompt(false)}/>
     {historyOpen&&<ExportHistory onClose={()=>setHistoryOpen(false)} onOpen={async(name,projectText)=>{try{const saved=JSON.parse(projectText) as {serulaCloud?:{ui?:{unit?:string}}};const savedUnit=saved.serulaCloud?.ui?.unit;if(savedUnit==='mm'||savedUnit==='in')setUnit(savedUnit)}catch{}setHistoryOpen(false);await openFiles([new File([projectText],name,{type:'application/json'})],'project')}}/>}
     {examplePickerOpen&&<ExamplePicker onClose={()=>setExamplePickerOpen(false)} onChoose={(document,nest)=>{setExamplePickerOpen(false);requestProject({document,saved:false,nest});}}/>}
