@@ -55,7 +55,7 @@ try {
     try{
       $req=$ctx.Request
       if($req.HttpMethod -eq 'GET' -and $req.Url.AbsolutePath -eq '/health'){
-        Reply $ctx 200 @{ok=$true;service='serula-bridge';version='1.9';supportedTargets=@('corel','rdworks')}
+        Reply $ctx 200 @{ok=$true;service='serula-bridge';version='1.10';supportedTargets=@('corel','rdworks')}
         continue
       }
       if($req.Headers['Origin'] -ne $origin){
