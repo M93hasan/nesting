@@ -119,7 +119,8 @@ try {
         try{$app=New-Object -ComObject $progId;break}catch{}
       }
       if($null -eq $app){throw 'CorelDRAW COM otomasyonu bulunamadı. Program kurulu mu?'}
-      $app.Visible=$true
+      # Some CorelDRAW COM versions do not expose a writable Visible property.
+      try { $app.Visible=$true } catch { Write-Verbose 'CorelDRAW visibility is not configurable.' }
       $null=$app.OpenDocument($tempPath)
       Reply $ctx 200 @{ok=$true;message='DXF CorelDRAW uygulamasında açıldı.'}
     }catch{
