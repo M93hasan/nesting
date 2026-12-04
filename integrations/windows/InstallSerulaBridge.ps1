@@ -2,10 +2,10 @@
 # Bridge source is pinned to a specific GitHub commit. Run as the current user.
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
-$commit = '3fb2d35d60317de2db888edd267b9535d558ae8f'
+$commit = 'f161288ac41086f201c2c17056bc6cac31942eec'
 $url = "https://raw.githubusercontent.com/M93hasan/nesting/$commit/integrations/windows/SerulaTransferBridge.ps1"
-$blobSha = '58f83d23900d2b472eef457c24b36712e3d86ab3'
-$bridgeVersion = '1.8'
+$blobSha = 'ba27b7b38ce272649af6ac7daab06b229d0b93b4'
+$bridgeVersion = '1.9'
 $prefix = 'http://127.0.0.1:43842/'
 $folder = Join-Path $env:LOCALAPPDATA 'SerulaBridge'
 $file = Join-Path $folder 'SerulaTransferBridge.ps1'

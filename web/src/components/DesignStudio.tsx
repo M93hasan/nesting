@@ -168,7 +168,7 @@ export default function DesignStudio({onClose}:{onClose:()=>void}){
         parts:'.app #parts-settings .panel-title h2',material:'.app .material-panel .panel-title h2',
         runButton:'.app .run-button.reference-launch span',
         corelButton:'.app .corel-transfer-button span',
-        downloadButton:'.app .export-actions .download-button:not(.corel-transfer-button) span'
+        downloadButton:'.app .export-actions .download-control .download-button span'
       };
       for(const id of DESIGN_ZONES){
         const label=safe[id]?.text,selector=headings[id];

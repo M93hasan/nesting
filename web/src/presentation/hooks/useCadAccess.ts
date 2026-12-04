@@ -5,7 +5,7 @@ export function useCadAccess() {
   const [testDxfOpen,setTestDxfOpen]=useState(false);
   const [testDxfFiles,setTestDxfFiles]=useState<string[]>([]);
   const [testDxfAllowed,setTestDxfAllowed]=useState(false);
-  const [transferAccess,setTransferAccess]=useState({corel:false});
+  const [transferAccess,setTransferAccess]=useState({corel:false,rdworks:false});
   useEffect(()=>{
     let cancelled=false;
     const refresh=async()=>{
@@ -39,9 +39,9 @@ export function useCadAccess() {
     const refresh=async()=>{
       try{
         const response=await fetch('/api/transfer/access',{credentials:'same-origin',cache:'no-store'});
-        const data=await response.json() as {corel?:boolean};
-        if(active)setTransferAccess({corel:response.ok&&data.corel===true});
-      }catch{if(active)setTransferAccess({corel:false});}
+        const data=await response.json() as {corel?:boolean;rdworks?:boolean};
+        if(active)setTransferAccess({corel:response.ok&&data.corel===true,rdworks:response.ok&&data.rdworks===true});
+      }catch{if(active)setTransferAccess({corel:false,rdworks:false});}
     };
     void refresh();
     const timer=window.setInterval(()=>void refresh(),15000);
