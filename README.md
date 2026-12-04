@@ -296,12 +296,6 @@ Başlıca özellikler:
 - Kullanıcıya özel otomatik proje bulut kaydı ve DXF geçmişi
 - Kullanıcı onaylı uzaktan destek
 
-Yönetim paneli:
-
-```text
-https://serula.site/admin
-```
-
 ---
 
 ## Mimari
@@ -503,6 +497,6 @@ Sparrow ve diğer Rust/WASM bağımlılıklarının kesin sürüm ve revizyonlar
 
 **DXF nesting · Rulo ve plaka · Sparrow/Jagua · Üretim DXF**
 
-[Uygulamayı Aç](https://serula.site/) · [Admin Paneli](https://serula.site/admin)
+[Uygulamayı Aç](https://serula.site/)
 
 </div>
