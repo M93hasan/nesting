@@ -2,7 +2,7 @@ name: Record live Cloudflare deployment
 
 on:
   push:
-    branches: [main]
+    branches: ['20.11.2026']
   workflow_dispatch:
 
 permissions: {}
@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   verify:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/20.11.2026'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
