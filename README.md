@@ -296,10 +296,7 @@ Başlıca özellikler:
 - Kullanıcıya özel otomatik proje bulut kaydı ve DXF geçmişi
 - Kullanıcı onaylı uzaktan destek
 
-Yönetim paneli:
 
-```text
-https://serula.site/admin
 ```
 
 ---
