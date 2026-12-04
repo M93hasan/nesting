@@ -4,9 +4,9 @@
 
 <img src="web/public/serula-logo.svg" alt="Serula Nesting Pro" width="96" />
 
-### Web tabanlı DXF nesting ve üretim hazırlık sistemi
+### Rulo ve plaka için web tabanlı kesim yerleşimi
 
-**Rulo ve plaka malzemelerde düzensiz parçaları gerçek geometrileriyle yerleştirir, üretim ölçülerini korur ve DXF çıktısını üretime hazırlar.**
+**Kesim parçalarını gerçek ölçü ve konturlarıyla otomatik yerleştirin, sonucu inceleyin ve DXF olarak indirin.**
 
 [![Version](https://img.shields.io/github/package-json/v/M93hasan/nesting?filename=web%2Fpackage.json&style=flat-square)](web/package.json)
 [![React](https://img.shields.io/badge/React-19-20232a?style=flat-square&logo=react)](https://react.dev/)
@@ -22,21 +22,16 @@
 
 ## Serula nedir?
 
-**Serula Nesting Pro**, özellikle ayakkabı, suni deri, tekstil, lazer kesim ve CNC üretim akışları için geliştirilen tarayıcı tabanlı bir 2D nesting uygulamasıdır.
+**Serula Nesting Pro**, ayakkabı, suni deri, tekstil, lazer kesim ve CNC üretimi için kesim parçalarını rulo veya plaka üzerine yerleştiren tarayıcı tabanlı bir 2D nesting uygulamasıdır.
 
-Amaç yalnızca parçaları bir yüzeye sığdırmak değildir. Serula; gerçek DXF geometrisini, iç boşlukları, dönüş izinlerini, malzeme sınırlarını, parça aralığını ve üretim yönünü koruyarak mümkün olduğunca verimli bir yerleşim üretmeye çalışır.
+DXF, SVG veya PLT/HP-GL çizimlerinizi içe aktarın. Parça adetlerini, aralıklarını, izin verilen dönüşleri ve malzeme ölçülerini belirleyin. Serula, parçaları yerleştirirken gerçek ölçüleri, konturları ve iç boşlukları korur. Yerleşimi ekranda kontrol edip üretim için DXF olarak indirebilirsiniz.
 
-Uygulama iki temel malzeme tipini destekler:
+| Malzeme | Yerleşim |
+| --- | --- |
+| Rulo | Sabit genişlikte kullanılan rulo uzunluğunu azaltmaya çalışır. |
+| Plaka | Sabit genişlik ve uzunlukta, ilk plakaya sığmayan parçaları sonraki plakalara yerleştirir. |
 
-- **Rulo:** Sabit genişlik, optimize edilen kullanılan uzunluk.
-- **Plaka:** Sabit genişlik × uzunluk, gerektiğinde Plaka 1, Plaka 2, Plaka 3… şeklinde çoklu plaka.
-
-Varsayılan üretim ayarları:
-
-- **Malzeme genişliği:** 1400 mm
-- **Parça aralığı:** 0 mm
-- **Başlangıç yönü:** Sağ alt
-- **Varsayılan dönüş:** 0° / 180°
+Varsayılan ayarlar 1400 mm malzeme genişliği, 0 mm parça aralığı, sağ alt başlangıç köşesi ve 0° / 180° dönüş iznidir.
 
 ---
 
