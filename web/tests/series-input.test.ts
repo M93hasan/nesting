@@ -6,7 +6,8 @@ test('production series input is editable and placed in the relevant section onl
   expect(source).toContain('aria-label="Proje seri adedi"');
   expect(source).toContain('type="text"');
   expect(source).toContain('pattern="[0-9]*"');
-  expect(source).toContain("if(/^\\d*$/.test(e.target.value))setSeriesDraft(e.target.value)");
+  expect(source).toContain("if(/^[0-9]*$/.test(e.target.value))setSeriesDraft(e.target.value)");
+  expect(source).toContain('disabled={locked||!doc.parts.length} onFocus=');
   expect(source).toContain('onBlur={finishSeriesEdit}');
   expect(source).toContain("if(e.key==='Enter')");
   expect(source).toContain('<section className="production-series"');
@@ -20,7 +21,7 @@ test('production series input is editable and placed in the relevant section onl
   expect(seriesSection).toBeGreaterThan(panelTitle);
   expect(seriesSection).toBeLessThan(partsList);
   expect(source.slice(panelTitle,seriesSection)).not.toContain('series-multiplier');
-  expect(source).toContain('disabled={busy||!doc.parts.length}');
+  expect(source).toContain('disabled={locked||!doc.parts.length}');
 });
 
 test('series changes count as new, unexported production changes',()=>{

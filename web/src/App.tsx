@@ -36,6 +36,7 @@ import Modal from './components/Modal';
 import SelectionControls from './components/SelectionControls';
 import WorkspaceInfoDialog,{type WorkspaceInfo} from './components/WorkspaceInfoDialog';
 import ExportHistory from './components/ExportHistory';
+import ExamplePicker from './components/ExamplePicker';
 import { AuthGateCadAuthorization } from './infrastructure/cad/AuthGateCadAuthorization';
 import { authorizeCadExport } from './application/use-cases/AuthorizeCadExport';
 import {displayLength,unitScale,type DisplayUnit} from './units';
@@ -91,8 +92,11 @@ export default function App({initialDocument=emptyProject(),initialError='',load
   const [materialWidthFocused,setMaterialWidthFocused]=useState(false);
   const [nameDialog,setNameDialog]=useState<'new'|'rename'>(),[projectName,setProjectAd]=useState('');
   const [pendingProject,setPendingProject]=useState<ProjectSwitch>();
+  const [examplePickerOpen,setExamplePickerOpen]=useState(false);
   const [fileIntent,setFileIntent]=useState<'project'|'shapes'|'auto'>('auto');
   const projectInput=useRef<HTMLInputElement>(null);
+  const projectMenu=useRef<HTMLDetailsElement>(null);
+  useDismissibleMenu(projectMenu);
   const [shape,setShape]=useState<'rectangle'|'circle'|'polygon'>(),[shapeWidth,setShapeWidth]=useState(40),[shapeHeight,setShapeHeight]=useState(30),[polygon,setPolygon]=useState<Point[]>();
   const history=useRef<{doc:Document;geometry:boolean;selection:CopyRef[];unused:string[]}[]>([]),future=useRef<{doc:Document;geometry:boolean;selection:CopyRef[];unused:string[]}[]>([]),operation=useRef(0);
   const input=useRef<HTMLInputElement>(null),solver=useSolver();
@@ -111,7 +115,6 @@ export default function App({initialDocument=emptyProject(),initialError='',load
   const defaultExampleCancelled=useRef(false);
   function cancelDefaultExample() {defaultExampleCancelled.current=true;setLoadingExample(false);}
   useEffect(()=>{
-    if(!loadDefaultExample)return;
     let disposed=false;
     void (async()=>{
       try {
@@ -132,6 +135,7 @@ export default function App({initialDocument=emptyProject(),initialError='',load
         } catch {
           if(!disposed)setRecoveryError('Tarayıcı kaydı kullanılamıyor. Bir kopya saklamak için projeyi dışa aktarın.');
         }
+        if(!loadDefaultExample)return;
         const imported=await loadExample('gardeyn2.json',AbortSignal.timeout(10000));
         if(disposed||defaultExampleCancelled.current)return;
         const prepared=await geometryTask({type:'prepare-layout',runId:0,documentRevision:0,document:imported.document,pinnedIds:[],compact:true});
@@ -141,7 +145,7 @@ export default function App({initialDocument=emptyProject(),initialError='',load
         setDoc(document);setExported({document});setFitRequest(n=>n+1);
       } catch(error) {
         if(!disposed&&!defaultExampleCancelled.current)setError(`Demo yüklenemedi. Yine de yeni proje oluşturabilir veya dosya içe aktarabilirsiniz. ${String(error)}`);
-      } finally {if(!disposed)setLoadingExample(false);}
+      } finally {if(!disposed){setRecoveryReady(true);setLoadingExample(false);}}
     })();
     return ()=>{disposed=true;};
   },[loadDefaultExample]);
@@ -556,9 +560,9 @@ export default function App({initialDocument=emptyProject(),initialError='',load
       }
     }catch(e){setError(String(e));}finally{setBusy(false);}
   }
-  const exportBlockedReason=busy?'Mevcut işlemin bitmesini bekleyin.':invalidSettings?'İndirmeden önce geçersiz ayarları düzeltin.':showingLive?'İndirmek için en iyi geçerli çözüm görünümüne geçin.':running&&!result?'İndirmeden önce en iyi geçerli çözümün oluşmasını bekleyin.':undefined;
+  const exportBlockedReason=busy?'Mevcut işlemin bitmesini bekleyin.':invalidSettings?'İndirmeden önce geçersiz ayarları düzeltin.':showingLive?'İndirmek için en iyi geçerli çözüm görünümüne geçin.':running&&!result?'İndirmeden önce en iyi geçerli çözümün oluşmasını bekleyin.':!result?'İndirmek için doğrulanmış bir yerleşim bulunmuyor.':!doc.parts.some(part=>part.quantity>0)?'İndirilecek etkin parça bulunamadı.':undefined;
   async function exportLayout() {
-    if(busy||invalidSettings||showingLive||(running&&!result))return false;
+    if(busy||invalidSettings||showingLive||(running&&!result)||!result||!doc.parts.some(part=>part.quantity>0))return false;
     setBusy(true);setError('');
     try {
       const fileName=`${exportAd}.dxf`;
@@ -674,7 +678,7 @@ export default function App({initialDocument=emptyProject(),initialError='',load
     `}</style>}
     {designPreviewEnabled&&window.self===window.top&&<div role="status" className="design-preview-banner" style={{padding:'8px 12px',background:'#fff1c2',color:'#212121'}}>Tasarım editörü önizlemesi — değişiklikler yalnızca bu sekmede görünür, canlıya yayınlanmaz.</div>}
     <header className="header"><DesignBlocks region="header" blocks={activeDesign?.blocks}/><div className="brand-block"><a className="brand serula-brand" aria-label="Serula Nesting Studio" href={import.meta.env.BASE_URL}><img src={`${import.meta.env.BASE_URL}serula-logo.svg`} alt="" /><strong>Serula Nesting</strong><span>/studio · Sürüm {packageInfo.version}</span></a><p className="tagline">{editableHeadings?.header?.text??"Akıllı DXF yerleştirme ve malzeme optimizasyonu"}</p></div>
-      <div className="header-primary project-bar">{browserSaveState!=='loading'&&<small className="project-status" data-save-state={browserSaveState} aria-live="polite" title={recoveryError||(invalidSettings?'Değişiklikleri kaydetmek için geçersiz değerleri düzeltin.':polygon?.length?'Değişiklikleri kaydetmek için çokgeni tamamlayın veya iptal edin.':cloudSaveState==='saved'?CLOUD_SAVE_NAME+' buluta kaydedildi.':'Bu tarayıcıda otomatik kaydedilir; giriş yapılmışsa buluta da senkronlanır.')}><span aria-hidden="true">{browserSaveState==='saved'&&cloudSaveState!=='error'?'✓':browserSaveState==='error'||browserSaveState==='unsaved'||cloudSaveState==='error'?'!':'◷'}</span>{cloudSaveState==='saved'?'Buluta kaydedildi':cloudSaveState==='saving'?'Buluta kaydediliyor…':browserSaveLabel}</small>}</div>
+      <div className="header-primary project-bar"><details className="project-menu" ref={projectMenu}><summary aria-label={doc.name}>{doc.name}</summary><div><button onClick={()=>{projectMenu.current&&(projectMenu.current.open=false);setNameDialog('new');setProjectAd('');}}>New project</button><button onClick={()=>{projectMenu.current&&(projectMenu.current.open=false);projectInput.current?.click();}}>Open project</button><button onClick={()=>{projectMenu.current&&(projectMenu.current.open=false);setProjectAd(doc.name);setNameDialog('rename');}}>Rename project</button><button onClick={()=>{projectMenu.current&&(projectMenu.current.open=false);setExamplePickerOpen(true);}}>Open example</button></div></details>{browserSaveState!=='loading'&&<small className="project-status" data-save-state={browserSaveState} aria-live="polite" title={recoveryError||(invalidSettings?'Değişiklikleri kaydetmek için geçersiz değerleri düzeltin.':polygon?.length?'Değişiklikleri kaydetmek için çokgeni tamamlayın veya iptal edin.':cloudSaveState==='saved'?CLOUD_SAVE_NAME+' buluta kaydedildi.':'Bu tarayıcıda otomatik kaydedilir; giriş yapılmışsa buluta da senkronlanır.')}><span aria-hidden="true">{browserSaveState==='saved'&&cloudSaveState!=='error'?'✓':browserSaveState==='error'||browserSaveState==='unsaved'||cloudSaveState==='error'?'!':'◷'}</span>{cloudSaveState==='saved'?'Buluta kaydedildi':cloudSaveState==='saving'?'Buluta kaydediliyor…':browserSaveLabel}</small>}</div>
       <nav><AppearanceControl/>{testDxfAllowed&&<button className="test-dxf-tab" disabled={locked} onClick={()=>setTestDxfOpen(true)}>Test DXF</button>}<button className="history-tab" disabled={locked} onClick={()=>setHistoryOpen(true)}>Geçmiş</button><button className="mobile-settings" aria-expanded={panel} aria-controls="parts-settings" onClick={()=>setPanel(!panel)}>Parçalar &amp; ayarlar</button><button aria-label="Serula Nesting Hakkında" onClick={()=>setInfo('about')}><span aria-hidden="true">ⓘ</span>Hakkında</button><button className="hello-button" aria-label="İletişim" onClick={()=>setInfo('contact')}><span className={downloadedResult?'hello-wave':undefined} aria-hidden="true">☎</span>İletişim</button><div id="serula-account-slot" className="account-slot"/></nav>
       <input ref={input} hidden type="file" multiple accept=".json,.svg,.dxf,.plt,.hpgl,.hpg,.hgl" onChange={e=>{if(e.target.files)void openFiles(e.target.files,'shapes');e.target.value='';}}/>
       <input ref={projectInput} hidden type="file" accept=".zip,.sparrow-project.json,.json" onChange={e=>{if(e.target.files)void openFiles(e.target.files,'project');e.target.value='';}}/>
@@ -687,7 +691,7 @@ export default function App({initialDocument=emptyProject(),initialError='',load
         <section className="production-series" aria-label="Üretim toplamı">
           <div className="production-series__row">
             <label htmlFor="production-series-count">Üretim serisi</label>
-            <div className="series-multiplier" title="Seri sayısı parça adetlerini çoğaltır. Yerleşim ve DXF toplam üretim içindir."><span aria-hidden="true">×</span><input id="production-series-count" aria-label="Proje seri adedi" inputMode="numeric" type="text" pattern="[0-9]*" value={seriesDraft??String(seriesMultiplier)} disabled={busy||!doc.parts.length} onFocus={e=>{setSeriesDraft(String(seriesMultiplier));e.currentTarget.select();}} onChange={e=>{if(/^\d*$/.test(e.target.value))setSeriesDraft(e.target.value)}} onBlur={finishSeriesEdit} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();e.currentTarget.blur()}}}/></div>
+            <div className="series-multiplier" title="Seri sayısı parça adetlerini çoğaltır. Yerleşim ve DXF toplam üretim içindir."><span aria-hidden="true">×</span><input id="production-series-count" aria-label="Proje seri adedi" inputMode="numeric" type="text" pattern="[0-9]*" value={seriesDraft??String(seriesMultiplier)} disabled={locked||!doc.parts.length} onFocus={e=>{setSeriesDraft(String(seriesMultiplier));e.currentTarget.select();}} onChange={e=>{if(/^[0-9]*$/.test(e.target.value))setSeriesDraft(e.target.value)}} onBlur={finishSeriesEdit} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();e.currentTarget.blur()}}}/></div>
           </div>
           <p className="production-series__total">Toplam üretim: <strong>{displayedProductionPieces}</strong> parça</p>
           {production.material&&<p className="production-series__material">Toplam malzeme: <strong>{displayedProductionMaterial} {production.material.unit}</strong></p>}
@@ -772,6 +776,7 @@ export default function App({initialDocument=emptyProject(),initialError='',load
       onTransfer={()=>void transferLayout('corel')} onExport={()=>void exportLayout()}
       onDismissBridgePrompt={()=>setBridgeInstallPrompt(false)}/>
     {historyOpen&&<ExportHistory onClose={()=>setHistoryOpen(false)} onOpen={async(name,projectText)=>{try{const saved=JSON.parse(projectText) as {serulaCloud?:{ui?:{unit?:string}}};const savedUnit=saved.serulaCloud?.ui?.unit;if(savedUnit==='mm'||savedUnit==='in')setUnit(savedUnit)}catch{}setHistoryOpen(false);await openFiles([new File([projectText],name,{type:'application/json'})],'project')}}/>}
+    {examplePickerOpen&&<ExamplePicker onClose={()=>setExamplePickerOpen(false)} onChoose={(document,nest)=>{setExamplePickerOpen(false);requestProject({document,saved:false,nest});}}/>}
     {files&&<Modal title="İçe aktarmayı gözden geçir" locked={busy} onClose={()=>{setFiles(undefined);setReview(undefined);setError('');}}><p>{files.map(f=>f.name).join(', ')}</p><p className="muted">{fileIntent==='project'?'Proje dosyaları tüm işi geri yükler. Çizim dosyaları şekil olarak eklenebilir.':'SVG, DXF ve instance JSON şekil ekler. Kaydedilmiş proje tüm işi geri yükler.'}</p>
       {!review?.replace&&<><label>Bir çizim birimi<select value={scale} disabled={busy} onChange={e=>{setScale(Number(e.target.value));setPreviewStale(true);}}><option value="1">1 mm</option><option value="25.4">1 inç · 25.4 mm</option></select></label><p className="muted">Fiziksel SVG ölçüleri ve tanınan DXF birimleri korunur. Birimsiz çizimler seçilen ölçeği kullanır.</p></>}
       {files.some(f=>!f.text.trimStart().startsWith('{'))&&<><label>Maksimum eğri sapması, {unit}<input type="number" min={0.000001/factor} max={100/factor} step="any" value={inputLength(tolerance)} disabled={busy} onChange={e=>{setTolerance(e.target.valueAsNumber*factor);setPreviewStale(true);}}/></label>{files.some(f=>!['<','{'].includes(f.text.trimStart()[0]))&&<p className="muted">DXF iç konturları ana parçaya kilitlenir; yerleştirme sırasında ayrı parça olarak dağıtılmaz.</p>}</>}

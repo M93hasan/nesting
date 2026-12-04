@@ -1,4 +1,4 @@
-import type {Document,Point,Placement} from '../model';
+import type {Document,Part,Point,Placement} from '../model';
 import {bounds,normalizeDocument} from './normalize';
 import {localize} from '../import/sparrow';
 import {documentPlacements,placementKey,type CopyRef,withDocumentPlacements} from './placements';
@@ -33,11 +33,18 @@ export function editSelection(doc:Document,ids:string[],edit:GeometryEdit,refs?:
     c=factor;s=0;
   }
   const transform=([x,y]:Point):Point=>[x*c-y*s,x*s+y*c];
+  const transformSource=(source:Part['source']):Part['source']=>{
+    const mapPoint=transform;
+    return {...source, ...(source.dxfSpline?{dxfSpline:{...source.dxfSpline,controlPoints:source.dxfSpline.controlPoints.map(mapPoint)}}:{}),
+      ...(source.dxfDetails?{dxfDetails:source.dxfDetails.map(d=>({...d,ring:d.ring.map(mapPoint)}))}:{}),
+      ...(source.dxfAux?{dxfAux:source.dxfAux.map(e=>e.kind==='path'?{...e,points:e.points.map(mapPoint)}:{...e,point:mapPoint(e.point),...(e.kind==='text'||e.kind==='mtext'?{rotationDeg:e.rotationDeg+(edit.kind==='rotate'?edit.degrees:0),heightMm:e.heightMm*factor}:{})})}:{}),
+      ...(source.dxfEntities?{dxfEntities:source.dxfEntities.map(e=>e.kind==='line'?{...e,start:mapPoint(e.start),end:mapPoint(e.end)}:e.kind==='arc'?{...e,center:mapPoint(e.center),radius:e.radius*factor,...(edit.kind==='rotate'?{startAngleDeg:e.startAngleDeg+edit.degrees,endAngleDeg:e.endAngleDeg+edit.degrees}:{})}:e.kind==='circle'?{...e,center:mapPoint(e.center),radius:e.radius*factor}:e.kind==='spline'?{...e,controlPoints:e.controlPoints.map(mapPoint)}:{...e,points:e.points.map(mapPoint)})}:{})};
+  };
   const selected=new Set((refs?.length?refs:documentPlacements(doc).filter(p=>ids.includes(p.partId))).map(placementKey));
   const oldPlacements=documentPlacements(doc),nextParts=doc.parts.map(part=>{
     if(!ids.includes(part.id))return part;
     const outer=part.outer.map(transform),holes=part.holes.map(r=>r.map(transform));
-    return localize({...part,outer,holes,approximationToleranceMm:part.approximationToleranceMm*factor});
+    return localize({...part,source:transformSource(part.source),outer,holes,approximationToleranceMm:part.approximationToleranceMm*factor});
   });
   const nextPlacements=oldPlacements.map(placement=>{
     if(!ids.includes(placement.partId)||!selected.has(placementKey(placement)))return placement;
@@ -46,7 +53,7 @@ export function editSelection(doc:Document,ids:string[],edit:GeometryEdit,refs?:
     const transformed=part.outer.map(transform),b=bounds(transformed);
     const radians=placement.angleDeg*Math.PI/180,cos=Math.cos(radians),sin=Math.sin(radians);
     const rebased:[number,number]=[b[0]*cos-b[1]*sin,b[0]*sin+b[1]*cos];
-    return {...placement,xMm:edit.pivot[0]+offset[0]+rebased[0],yMm:edit.pivot[1]+offset[1]+rebased[1]};
+    return {...placement,xMm:edit.pivot[0]+offset[0]+rebased[0],yMm:edit.pivot[1]+offset[1]+rebased[1],...(edit.kind==='rotate'?{angleDeg:placement.angleDeg+edit.degrees*((!!placement.mirrorX)!=(!!placement.mirrorY)?2:0)}:{})};
   });
   return withDocumentPlacements(normalizeDocument({...doc,parts:nextParts}),nextPlacements);
 }

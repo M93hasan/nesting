@@ -24,12 +24,18 @@ export function moveDelta(start:Point,current:Point,anchor:Point,grid:number):Po
   return [snap(anchor[0]+current[0]-start[0],grid)-anchor[0],snap(anchor[1]+current[1]-start[1],grid)-anchor[1]];
 }
 export function resizeEdit(start:Point,current:Point,pivot:Point,grid:number):GeometryEdit {
-  const dx=start[0]-pivot[0],dy=start[1]-pivot[1];
-  // Project onto the original diagonal: preserve aspect ratio without introducing reflection.
-  let factor=((current[0]-pivot[0])*dx+(current[1]-pivot[1])*dy)/(dx*dx+dy*dy);
+  const dx=start[0]-pivot[0],dy=start[1]-pivot[1],denom=dx*dx+dy*dy;
+  if(denom===0)return {kind:'scale',factor:1,pivot};
+  const mx=current[0]-start[0],my=current[1]-start[1];
+  if(Math.hypot(mx,my)<=1e-12)return {kind:'scale',factor:1,pivot};
+  let factor=((current[0]-pivot[0])*dx+(current[1]-pivot[1])*dy)/denom;
   const size=Math.max(Math.abs(dx),Math.abs(dy));
-  if(grid>0)factor=snap(size*factor,grid)/size;
-  return {kind:'scale',factor:Math.max(grid>0?Math.min(1,grid/size):.001,factor),pivot};
+  if(grid>0&&size>0) {
+    const target=size*factor;
+    // Snap the resulting size, but never force a minimum of one grid cell.
+    factor=Math.max(0,snap(target,grid))/size;
+  }
+  return {kind:'scale',factor:Math.max(1e-6,factor),pivot};
 }
 export function rotationEdit(start:Point,current:Point,pivot:Point,step:number):GeometryEdit {
   const angle=(Math.atan2(current[1]-pivot[1],current[0]-pivot[0])-Math.atan2(start[1]-pivot[1],start[0]-pivot[0]))*180/Math.PI;

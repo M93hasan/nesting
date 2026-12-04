@@ -29,6 +29,7 @@ export function UserGate({children}:{children:ReactNode}){
   const supportStream=useRef<MediaStream|null>(null);
   const supportAnswer=useRef('');
   const fallbackTimer=useRef<number|undefined>(undefined);
+  const supportTimeout=useRef<number|undefined>(undefined);
   const fallbackVideo=useRef<HTMLVideoElement|null>(null);
   const fallbackSession=useRef<number|undefined>(undefined);
   const [screenConnection,setScreenConnection]=useState<'idle'|'connecting'|'connected'|'fallback'|'failed'>('idle');
@@ -42,6 +43,7 @@ export function UserGate({children}:{children:ReactNode}){
   };
   const stopScreenSupport=()=>{
     stopFrameFallback();
+    if(supportTimeout.current!==undefined){clearTimeout(supportTimeout.current);supportTimeout.current=undefined}
     supportPeer.current?.close();supportPeer.current=null;
     supportStream.current?.getTracks().forEach(track=>track.stop());supportStream.current=null;
     supportAnswer.current='';setScreenConnection('idle');
@@ -79,7 +81,7 @@ export function UserGate({children}:{children:ReactNode}){
   };
   useEffect(()=>{setAccountHost(document.getElementById('serula-account-slot'));void refresh();const listener=()=>void refresh();const need=()=>setOpen(true);window.addEventListener('serula-auth-updated',listener);window.addEventListener('serula-login-required',need);return()=>{window.removeEventListener('serula-auth-updated',listener);window.removeEventListener('serula-login-required',need)}},[]);
   useEffect(()=>{
-    if(!user){setSupport(null);lastRemoteSettings.current='';return;}
+    if(!user){stopScreenSupport();setSupport(null);lastRemoteSettings.current='';return;}
     let cancelled=false;
     const loadInitialSettings=async()=>{
       try{
@@ -145,7 +147,7 @@ export function UserGate({children}:{children:ReactNode}){
       stream.getTracks().forEach(track=>{pc.addTrack(track,stream);track.addEventListener('ended',()=>{void request('/api/support/end',{method:'POST',body:JSON.stringify({id:support.id})}).catch(()=>{});stopScreenSupport();setSupport(null)},{once:true})});
       const offer=await pc.createOffer({offerToReceiveAudio:false,offerToReceiveVideo:false});await pc.setLocalDescription(offer);await waitIce(pc);
       await request('/api/support/signal',{method:'POST',body:JSON.stringify({id:support.id,offer:pc.localDescription})});
-      window.setTimeout(()=>{if(supportPeer.current===pc&&pc.connectionState!=='connected')void startFrameFallback(stream,support.id)},8000);
+      supportTimeout.current=window.setTimeout(()=>{supportTimeout.current=undefined;if(supportPeer.current===pc&&pc.connectionState!=='connected')void startFrameFallback(stream,support.id)},8000);
     }catch(e){
       stopScreenSupport();setScreenConnection('failed');
       setError(e instanceof Error?e.message:String(e));
@@ -207,7 +209,7 @@ export function UserGate({children}:{children:ReactNode}){
     {accountHost&&createPortal(user?
       <details className="auth-account-menu">
         <summary aria-label="Hesap menüsü"><span className="auth-avatar">{(user.name||user.email).trim().charAt(0).toUpperCase()}</span><span className="auth-account-name">{user.name||user.email}</span><span className="auth-chevron" aria-hidden="true">▾</span></summary>
-        <div className="auth-account-dropdown"><strong>{user.name||'Kullanıcı'}</strong><small>{user.email}</small><div className="auth-account-meta"><span>{user.unlimited?'Sınırsız kullanım':user.credits+' hak kaldı'}</span><span>{user.licenseExpiresAt?(user.licenseExpired?'Lisans süresi doldu':'Lisans: '+new Date(user.licenseExpiresAt).toLocaleDateString(localeTag(locale))):'Lisans: süresiz'}</span></div><LanguageSelect/><button className="danger-button" onClick={async()=>{await request('/api/auth/logout',{method:'POST',body:'{}'});setUser(null);window.dispatchEvent(new Event('serula-auth-updated'))}}>Çıkış yap</button></div>
+        <div className="auth-account-dropdown"><strong>{user.name||'Kullanıcı'}</strong><small>{user.email}</small><div className="auth-account-meta"><span>{user.unlimited?'Sınırsız kullanım':user.credits+' hak kaldı'}</span><span>{user.licenseExpiresAt?(user.licenseExpired?'Lisans süresi doldu':'Lisans: '+new Date(user.licenseExpiresAt).toLocaleDateString(localeTag(locale))):'Lisans: süresiz'}</span></div><LanguageSelect/><button className="danger-button" onClick={async()=>{await request('/api/auth/logout',{method:'POST',body:'{}'});stopScreenSupport();setUser(null);window.dispatchEvent(new Event('serula-auth-updated'))}}>Çıkış yap</button></div>
       </details>
       :<button className="auth-login-header" onClick={()=>setOpen(true)}><span className="auth-avatar" aria-hidden="true">↪</span>Giriş yap</button>,accountHost)}
     {support?.status==='approved'&&<div className={'auth-support-active '+(support.mode==='screen'?'screen-'+screenConnection:'')}><span>{support.mode==='screen'?(screenConnection==='connected'?'Ekran paylaşımı canlı':screenConnection==='fallback'?'Ekran paylaşımı canlı · yedek bağlantı':screenConnection==='failed'?'Ekran bağlantısı kurulamadı':'Ekran bağlantısı kuruluyor…'):'Uzaktan destek aktif'}</span><button className="danger-button" onClick={()=>void endSupportFromUser()}>Bitir</button></div>}

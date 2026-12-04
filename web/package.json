@@ -11,7 +11,7 @@
     "test-dxf:catalog": "node scripts/generate-test-dxf-catalog.mjs",
     "dev": "npm run test-dxf:catalog && vite --host 127.0.0.1",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "npm run test-dxf:catalog && vitest run",
     "test:e2e": "npm run build && playwright test",
     "build": "npm run test-dxf:catalog && npm run source:check && node --check worker/serula-worker.js && npm run wasm:verify && npm run typecheck && vite build",
     "preview": "vite preview --host 127.0.0.1"
@@ -28,12 +28,10 @@
     "@noble/hashes": "2.4.0",
     "@xmldom/xmldom": "0.9.12",
     "dxf": "5.3.1",
-    "jspdf": "4.2.1",
     "polygon-clipping": "0.15.7",
     "polylabel": "2.1.0",
     "react": "19.1.0",
     "react-dom": "19.1.0",
-    "robust-predicates": "3.0.2",
-    "svg2pdf.js": "2.8.1"
+    "robust-predicates": "3.0.2"
   }
 }
