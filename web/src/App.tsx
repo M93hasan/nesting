@@ -18,7 +18,6 @@ import { useCadAccess } from './presentation/hooks/useCadAccess';
 import { useSolverWarmup } from './presentation/hooks/useSolverWarmup';
 import { WorkerLayoutPreparation } from './infrastructure/cad/WorkerLayoutPreparation';
 import { prepareLayoutDocument } from './application/use-cases/PrepareLayoutDocument';
-import {useDismissibleMenu} from './components/useDismissibleMenu';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { DEFAULT_SETTINGS, rotationSummary, type Document, type Part, type Point, type Result, type RotationRule } from './model';
@@ -36,7 +35,6 @@ import Modal from './components/Modal';
 import SelectionControls from './components/SelectionControls';
 import WorkspaceInfoDialog,{type WorkspaceInfo} from './components/WorkspaceInfoDialog';
 import ExportHistory from './components/ExportHistory';
-import ExamplePicker from './components/ExamplePicker';
 import { AuthGateCadAuthorization } from './infrastructure/cad/AuthGateCadAuthorization';
 import { authorizeCadExport } from './application/use-cases/AuthorizeCadExport';
 import {displayLength,unitScale,type DisplayUnit} from './units';
@@ -53,7 +51,7 @@ const nestingPreparation = new WorkerNestingPreparation();
 const cadAuthorization = new AuthGateCadAuthorization();
 const layoutPreparation = new WorkerLayoutPreparation();
 
-const emptyProject=(name='Adsız proje'):Document=>({name,parts:[],settings:{...DEFAULT_SETTINGS}});
+const emptyProject=(name='Proje'):Document=>({name,parts:[],settings:{...DEFAULT_SETTINGS}});
 const CLOUD_SAVE_NAME='Serula Nesting En Temiz Hali';
 type ProjectSwitch={document:Document;result?:Result;warnings?:string[];saved?:boolean;nest?:boolean};
 
@@ -90,13 +88,8 @@ export default function App({initialDocument=emptyProject(),initialError='',load
   const [importWarnings,setImportWarnings]=useState<string[]>([]);
   const exportFormat='dxf' as const;
   const [materialWidthFocused,setMaterialWidthFocused]=useState(false);
-  const [nameDialog,setNameDialog]=useState<'new'|'rename'>(),[projectName,setProjectAd]=useState('');
   const [pendingProject,setPendingProject]=useState<ProjectSwitch>();
-  const [examplePickerOpen,setExamplePickerOpen]=useState(false);
   const [fileIntent,setFileIntent]=useState<'project'|'shapes'|'auto'>('auto');
-  const projectInput=useRef<HTMLInputElement>(null);
-  const projectMenu=useRef<HTMLDetailsElement>(null);
-  useDismissibleMenu(projectMenu);
   const [shape,setShape]=useState<'rectangle'|'circle'|'polygon'>(),[shapeWidth,setShapeWidth]=useState(40),[shapeHeight,setShapeHeight]=useState(30),[polygon,setPolygon]=useState<Point[]>();
   const history=useRef<{doc:Document;geometry:boolean;selection:CopyRef[];unused:string[]}[]>([]),future=useRef<{doc:Document;geometry:boolean;selection:CopyRef[];unused:string[]}[]>([]),operation=useRef(0);
   const input=useRef<HTMLInputElement>(null),solver=useSolver();
@@ -681,10 +674,9 @@ export default function App({initialDocument=emptyProject(),initialError='',load
     `}</style>}
     {designPreviewEnabled&&window.self===window.top&&<div role="status" className="design-preview-banner" style={{padding:'8px 12px',background:'#fff1c2',color:'#212121'}}>Tasarım editörü önizlemesi — değişiklikler yalnızca bu sekmede görünür, canlıya yayınlanmaz.</div>}
     <header className="header"><DesignBlocks region="header" blocks={activeDesign?.blocks}/><div className="brand-block"><a className="brand serula-brand" aria-label="Serula Nesting Studio" href={import.meta.env.BASE_URL}><img src={`${import.meta.env.BASE_URL}serula-logo.svg`} alt="" /><strong>Serula Nesting</strong><span>/studio · Sürüm {packageInfo.version}</span></a><p className="tagline">{editableHeadings?.header?.text??"Akıllı DXF yerleştirme ve malzeme optimizasyonu"}</p></div>
-      <div className="header-primary project-bar"><details className="project-menu" ref={projectMenu}><summary aria-label={doc.name}>{doc.name}</summary><div><button onClick={()=>{projectMenu.current&&(projectMenu.current.open=false);setNameDialog('new');setProjectAd('');}}>New project</button><button onClick={()=>{projectMenu.current&&(projectMenu.current.open=false);projectInput.current?.click();}}>Open project</button><button onClick={()=>{projectMenu.current&&(projectMenu.current.open=false);setProjectAd(doc.name);setNameDialog('rename');}}>Rename project</button><button onClick={()=>{projectMenu.current&&(projectMenu.current.open=false);setExamplePickerOpen(true);}}>Open example</button></div></details>{browserSaveState!=='loading'&&<small className="project-status" data-save-state={browserSaveState} aria-live="polite" title={recoveryError||(invalidSettings?'Değişiklikleri kaydetmek için geçersiz değerleri düzeltin.':polygon?.length?'Değişiklikleri kaydetmek için çokgeni tamamlayın veya iptal edin.':cloudSaveState==='saved'?CLOUD_SAVE_NAME+' buluta kaydedildi.':'Bu tarayıcıda otomatik kaydedilir; giriş yapılmışsa buluta da senkronlanır.')}><span aria-hidden="true">{browserSaveState==='saved'&&cloudSaveState!=='error'?'✓':browserSaveState==='error'||browserSaveState==='unsaved'||cloudSaveState==='error'?'!':'◷'}</span>{cloudSaveState==='saved'?'Buluta kaydedildi':cloudSaveState==='saving'?'Buluta kaydediliyor…':browserSaveLabel}</small>}</div>
+      <div className="header-primary project-bar">{browserSaveState!=='loading'&&<small className="project-status" data-save-state={browserSaveState} aria-live="polite" title={recoveryError||(invalidSettings?'Değişiklikleri kaydetmek için geçersiz değerleri düzeltin.':polygon?.length?'Değişiklikleri kaydetmek için çokgeni tamamlayın veya iptal edin.':cloudSaveState==='saved'?CLOUD_SAVE_NAME+' buluta kaydedildi.':'Bu tarayıcıda otomatik kaydedilir; giriş yapılmışsa buluta da senkronlanır.')}><span aria-hidden="true">{browserSaveState==='saved'&&cloudSaveState!=='error'?'✓':browserSaveState==='error'||browserSaveState==='unsaved'||cloudSaveState==='error'?'!':'◷'}</span>{cloudSaveState==='saved'?'Buluta kaydedildi':cloudSaveState==='saving'?'Buluta kaydediliyor…':browserSaveLabel}</small>}</div>
       <nav><AppearanceControl/>{testDxfAllowed&&<button className="test-dxf-tab" disabled={locked} onClick={()=>setTestDxfOpen(true)}>Test DXF</button>}<button className="history-tab" disabled={locked} onClick={()=>setHistoryOpen(true)}>Geçmiş</button><button className="mobile-settings" aria-expanded={panel} aria-controls="parts-settings" onClick={()=>setPanel(!panel)}>Parçalar &amp; ayarlar</button><button aria-label="Serula Nesting Hakkında" onClick={()=>setInfo('about')}><span aria-hidden="true">ⓘ</span>Hakkında</button><button className="hello-button" aria-label="İletişim" onClick={()=>setInfo('contact')}><span className={downloadedResult?'hello-wave':undefined} aria-hidden="true">☎</span>İletişim</button><div id="serula-account-slot" className="account-slot"/></nav>
       <input ref={input} hidden type="file" multiple accept=".json,.svg,.dxf,.plt,.hpgl,.hpg,.hgl" onChange={e=>{if(e.target.files)void openFiles(e.target.files,'shapes');e.target.value='';}}/>
-      <input ref={projectInput} hidden type="file" accept=".zip,.sparrow-project.json,.json" onChange={e=>{if(e.target.files)void openFiles(e.target.files,'project');e.target.value='';}}/>
     </header>
     {(error||solver.error)&&<div className="error-banner" role="alert">{error||solver.error}</div>}
     {recoveryError&&<div className="error-banner" role="alert">{recoveryError}</div>}
@@ -779,7 +771,6 @@ export default function App({initialDocument=emptyProject(),initialError='',load
       onTransfer={target=>void transferLayout(target)} onExport={()=>void exportLayout()}
       onDismissBridgePrompt={()=>setBridgeInstallPrompt(false)}/>
     {historyOpen&&<ExportHistory onClose={()=>setHistoryOpen(false)} onOpen={async(name,projectText)=>{try{const saved=JSON.parse(projectText) as {serulaCloud?:{ui?:{unit?:string}}};const savedUnit=saved.serulaCloud?.ui?.unit;if(savedUnit==='mm'||savedUnit==='in')setUnit(savedUnit)}catch{}setHistoryOpen(false);await openFiles([new File([projectText],name,{type:'application/json'})],'project')}}/>}
-    {examplePickerOpen&&<ExamplePicker onClose={()=>setExamplePickerOpen(false)} onChoose={(document,nest)=>{setExamplePickerOpen(false);requestProject({document,saved:false,nest});}}/>}
     {files&&<Modal title="İçe aktarmayı gözden geçir" locked={busy} onClose={()=>{setFiles(undefined);setReview(undefined);setError('');}}><p>{files.map(f=>f.name).join(', ')}</p><p className="muted">{fileIntent==='project'?'Proje dosyaları tüm işi geri yükler. Çizim dosyaları şekil olarak eklenebilir.':'SVG, DXF ve instance JSON şekil ekler. Kaydedilmiş proje tüm işi geri yükler.'}</p>
       {!review?.replace&&<><label>Bir çizim birimi<select value={scale} disabled={busy} onChange={e=>{setScale(Number(e.target.value));setPreviewStale(true);}}><option value="1">1 mm</option><option value="25.4">1 inç · 25.4 mm</option></select></label><p className="muted">Fiziksel SVG ölçüleri ve tanınan DXF birimleri korunur. Birimsiz çizimler seçilen ölçeği kullanır.</p></>}
       {files.some(f=>!f.text.trimStart().startsWith('{'))&&<><label>Maksimum eğri sapması, {unit}<input type="number" min={0.000001/factor} max={100/factor} step="any" value={inputLength(tolerance)} disabled={busy} onChange={e=>{setTolerance(e.target.valueAsNumber*factor);setPreviewStale(true);}}/></label>{files.some(f=>!['<','{'].includes(f.text.trimStart()[0]))&&<p className="muted">DXF iç konturları ana parçaya kilitlenir; yerleştirme sırasında ayrı parça olarak dağıtılmaz.</p>}</>}
@@ -802,7 +793,6 @@ export default function App({initialDocument=emptyProject(),initialError='',load
         {!testDxfFiles.length&&<p className="muted">Test DXF klasöründe dosya bulunamadı.</p>}
       </div>
     </Modal>}
-    {nameDialog&&<Modal title={nameDialog==='new'?'Yeni proje':'Projeyi yeniden adlandır'} onClose={()=>setNameDialog(undefined)}><form onSubmit={e=>{e.preventDefault();const name=projectName.trim();if(!name)return;if(nameDialog==='new')requestProject({document:emptyProject(name),saved:true});else if(name!==doc.name)commit({...doc,name},false);setNameDialog(undefined);}}><label>Proje adı<input autoFocus onFocus={e=>e.currentTarget.select()} required maxLength={200} value={projectName} onChange={e=>setProjectAd(e.target.value)}/></label><div className="modal-actions"><button type="button" onClick={()=>setNameDialog(undefined)}>İptal</button><button className="primary" disabled={!projectName.trim()}>{nameDialog==='new'?'Proje oluştur':'Yeniden adlandır'}</button></div></form></Modal>}
     {pendingProject&&<Modal title="Projeyi değiştir" locked={busy} onClose={()=>setPendingProject(undefined)}><p><strong>{pendingProject.document.name}</strong> açıldığında mevcut <strong>{doc.name}</strong> projesi değiştirilecek.</p><p className="muted">İsterseniz mevcut yerleşimi önce DXF olarak indirin.</p>{polygon&&<p>DXF indirmeden önce çizimi tamamlayın veya iptal edin.</p>}{error&&<p role="alert" className="field-error">{error}</p>}<div className="project-switch-actions"><button className="primary" disabled={busy||invalidSettings||!!polygon} onClick={async()=>{if(await exportLayout())switchProject(pendingProject);}}>DXF indir ve geç</button><button className="discard-project" disabled={busy} onClick={()=>switchProject(pendingProject)}>İndirmeden geç</button><button className="text-button" disabled={busy} onClick={()=>setPendingProject(undefined)}>İptal</button></div></Modal>}
     {info&&<WorkspaceInfoDialog info={info} doc={doc} unit={unit} length={length} setUnit={setUnit} onClose={()=>setInfo(undefined)}/>}
   </div>;
