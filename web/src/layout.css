@@ -237,6 +237,7 @@ button,input,select{min-height:44px}
 .clear-unused{margin:8px 16px;text-align:left}
 .project-status{display:flex;align-items:center;gap:5px;min-width:100px}
 .project-status>span{flex:none}
+:root #root .project-status[hidden]{display:none!important}
 .statusbar .run-controls{display:flex;gap:0}
 .run-controls .run-button{width:auto;flex:1;min-width:0}
 .run-controls:has(.skip-compression) .run-button{padding-inline:0}
