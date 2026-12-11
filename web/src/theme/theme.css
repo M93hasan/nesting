@@ -1,0 +1,191 @@
+/* Serula 2027 teması: tek dosya, web/src/theme/theme.css
+ * Sakin nötr yüzeyler, tek indigo vurgu, yumuşak köşeler, düz (gölgesiz) düğmeler,
+ * temiz tuval ve düzgün koyu tema (sistem tercihini izler).
+ * Yalnızca renk, köşe, gölge ve tipografi değişir; CAD geometrisi, yerleşim,
+ * olaylar ve dışa aktarma davranışı değişmez.
+ */
+:root{
+ --st-desk:#eef0f5;--st-sheet:#fff;--st-surface:#fff;--st-bar:rgb(255 255 255 / 82%);--st-header:#f5f6fa;
+ --st-line:#e4e7ee;--st-line-strong:#d3d8e2;
+ --st-text:#0f1320;--st-muted:#5d6678;--st-faint:#8a93a6;
+ --st-accent:#4361ee;--st-accent-2:#6d4aff;--st-accent-ink:#fff;--st-accent-soft:#e9edff;
+ --st-hover:#f1f3f9;--st-pressed:#e5e9f4;--st-field:#fff;
+ --st-danger:#e5484d;--st-danger-ink:#c4292f;--st-warning:#b54708;--st-ok:#12a150;
+ --st-grid:#e6e9f0;--st-grid-major:#c9cfdc;--st-outside:#dfe3ec;
+ --st-shadow:0 12px 36px rgb(15 19 32 / 14%);--st-ring:0 0 0 3px rgb(67 97 238 / 22%);
+ --st-radius:10px;--st-radius-lg:16px;
+ --st-font:Inter,"Segoe UI Variable","Segoe UI",system-ui,-apple-system,BlinkMacSystemFont,Roboto,"Helvetica Neue",Arial,sans-serif;
+ --zz-scale:1;--zz-bar:52px;--zz-foot:34px;
+ color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+:root{
+ --st-desk:#0a0d14;--st-sheet:#161b26;--st-surface:#11151e;--st-bar:rgb(17 21 30 / 82%);--st-header:#151a25;
+ --st-line:#222a38;--st-line-strong:#2f3948;
+ --st-text:#e9edf5;--st-muted:#97a1b5;--st-faint:#6b768b;
+ --st-accent:#7b93ff;--st-accent-2:#a58bff;--st-accent-ink:#0a0d14;--st-accent-soft:#1f2748;
+ --st-hover:#1a2030;--st-pressed:#232b3d;--st-field:#0d1119;
+ --st-danger:#ff6b70;--st-danger-ink:#ff8a8e;--st-warning:#fdb022;--st-ok:#3ddc84;
+ --st-grid:#1c2331;--st-grid-major:#2b3547;--st-outside:#070a10;
+ --st-shadow:0 14px 40px rgb(0 0 0 / 55%);--st-ring:0 0 0 3px rgb(123 147 255 / 30%);
+ color-scheme:dark;
+}
+}
+/* Uygulamanın eski değişken adlarını tek paletle eşle (tuval ve CAD katmanları bunları kullanır) */
+html:root{
+ --accent:var(--st-accent);--ink:var(--st-text);--muted:var(--st-muted);--border:var(--st-line);
+ --panel:var(--st-surface);--page:var(--st-desk);--material-fill:var(--st-sheet);--secondary:var(--st-line-strong);
+ --selected:var(--st-accent);--error:var(--st-danger);--success:var(--st-ok);--radius-button:var(--st-radius);
+ --zz-toolbar:var(--st-bar);--zz-dock:var(--st-surface);--zz-header:var(--st-header);--zz-desk:var(--st-desk);
+ --zz-line:var(--st-line);--zz-text:var(--st-text);--zz-muted:var(--st-muted);--zz-accent:var(--st-accent);
+ --zz-control:var(--st-surface);--zz-control-line:var(--st-line-strong);--zz-hover:var(--st-hover);
+ --zz-pressed:var(--st-pressed);--zz-selected:var(--st-accent-soft);--zz-field:var(--st-field);
+ --zz-window:var(--st-surface);--zz-window-line:var(--st-line);--zz-segment:var(--st-header);
+ --zz-warning:var(--st-warning);--zz-error:var(--st-danger);--zz-danger-text:var(--st-danger-ink);
+ --zz-shadow:var(--st-shadow);--zz-radius:var(--st-radius);--zz-font:var(--st-font);
+ --studio-ink:var(--st-text);--studio-muted:var(--st-muted);--studio-border:var(--st-line);--studio-surface:var(--st-surface);
+ --studio-soft:var(--st-hover);--studio-ring:var(--st-accent);--studio-primary:var(--st-accent);--studio-danger:var(--st-danger-ink);
+ --sd-page:var(--st-desk);--sd-card:var(--st-surface);--sd-ink:var(--st-text);--sd-muted:var(--st-muted);
+ --sd-border:var(--st-line);--sd-primary:var(--st-accent);--sd-hover:var(--st-hover);
+}
+:root body{font-family:var(--st-font);background:var(--st-desk);color:var(--st-text);font-size:calc(13.5px * var(--zz-scale));line-height:1.45;-webkit-font-smoothing:antialiased}
+:root #root :is(.app.shadcn-studio,.admin-page.shadcn-dashboard,.auth-screen.shadcn-auth,.design-editor-v2){
+ background:var(--st-desk);color:var(--st-text);font-family:var(--st-font);font-size:calc(13.5px * var(--zz-scale))
+}
+:root #root :is(h1,h2,h3,strong){letter-spacing:-.01em}
+
+/* Üst çubuk: yarı saydam, marka bağlantısı sade */
+:root #root .app.shadcn-studio>.header,
+:root #root .admin-page.shadcn-dashboard .admin-topbar,
+:root #root .design-editor-v2 :is(.editor-topbar,.editor-stage-toolbar){
+ background:var(--st-bar);color:var(--st-text);border:0;border-bottom:1px solid var(--st-line);border-radius:0;box-shadow:none;
+ -webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px)
+}
+:root #root .app.shadcn-studio>.statusbar{background:var(--st-bar);color:var(--st-text);border:0;border-top:1px solid var(--st-line);border-radius:0;box-shadow:none}
+:root #root .serula-brand,:root #root .serula-brand:hover{text-decoration:none}
+:root #root .serula-brand strong{color:var(--st-text);font-size:15px;font-weight:750;text-decoration:none}
+:root #root .serula-brand span,:root #root .serula-brand small{color:var(--st-muted);text-decoration:none;font-size:11.5px}
+:root #root .admin-page.shadcn-dashboard .admin-topbar :is(.admin-brand strong,.sd-breadcrumb strong,.admin-version,.admin-badge){color:var(--st-text)}
+:root #root .admin-page.shadcn-dashboard .admin-topbar :is(.admin-brand span,.sd-breadcrumb){color:var(--st-muted)}
+
+/* Paneller */
+:root #root .app.shadcn-studio>.main-workspace{background:var(--st-desk);gap:0}
+:root #root .app.shadcn-studio>.main-workspace>:is(.sidebar,.material-panel),
+:root #root .admin-page.shadcn-dashboard :is(.admin-sidebar,.admin-card,.admin-metric,.admin-selected-user,.admin-support-box,.admin-screen-view,.admin-security-note),
+:root #root .design-editor-v2 :is(.editor-sidebar,.editor-inspector){
+ background:var(--st-surface);color:var(--st-text);border-color:var(--st-line);box-shadow:none
+}
+:root #root .app.shadcn-studio>.main-workspace>.sidebar{border-right:1px solid var(--st-line)}
+:root #root .app.shadcn-studio>.main-workspace>.material-panel{border-left:1px solid var(--st-line)}
+:root #root .app.shadcn-studio>.main-workspace>.drawing-panel,
+:root #root .admin-page.shadcn-dashboard .admin-main{background:var(--st-desk)}
+:root #root :is(.admin-page.shadcn-dashboard .admin-metric,.admin-page.shadcn-dashboard .admin-card){border-radius:var(--st-radius-lg)}
+:root #root .app.shadcn-studio :is(.panel-title,.studio-canvas-heading),
+:root #root .admin-page.shadcn-dashboard :is(.admin-card-head,.admin-table-head){
+ background:transparent;color:var(--st-text);border-color:var(--st-line);box-shadow:none
+}
+:root #root .app.shadcn-studio .panel-title h2{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--st-muted)}
+:root #root .app.shadcn-studio .studio-canvas-heading h1{font-size:20px;font-weight:750;letter-spacing:-.02em;color:var(--st-text)}
+:root #root :is(.app.shadcn-studio,.admin-page.shadcn-dashboard,.design-editor-v2,.auth-screen.shadcn-auth) :is(small,.muted,.tagline,.studio-canvas-context,.studio-canvas-eyebrow,.import-formats,.sd-breadcrumb,.editor-section-label){color:var(--st-muted)}
+:root #root .app.shadcn-studio .studio-canvas-eyebrow{font-size:10.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--st-faint)}
+:root #root .app.shadcn-studio .material-panel label{color:var(--st-text);font-weight:600;font-size:12.5px}
+
+/* Düğmeler: düz, yumuşak, tutarlı. Gölge yok, odak halkası belirgin. */
+:root #root :is(.app.shadcn-studio,.admin-page.shadcn-dashboard,.design-editor-v2,.auth-screen.shadcn-auth) :is(button,a.button,summary,input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea){
+ font-family:var(--st-font);border-radius:var(--st-radius);box-shadow:none!important;transition:background-color .12s,border-color .12s,color .12s
+}
+:root #root :is(.app.shadcn-studio,.admin-page.shadcn-dashboard,.design-editor-v2,.auth-screen.shadcn-auth) :is(button:not(.part-select),a.button,summary){
+ background:var(--st-surface);color:var(--st-text);border:1px solid var(--st-line-strong);font-weight:600
+}
+:root #root :is(.app.shadcn-studio,.admin-page.shadcn-dashboard,.design-editor-v2,.auth-screen.shadcn-auth) :is(button:not(.part-select),a.button,summary):hover:not(:disabled){background:var(--st-hover);border-color:var(--st-faint)}
+:root #root :is(.app.shadcn-studio,.admin-page.shadcn-dashboard,.design-editor-v2,.auth-screen.shadcn-auth) :is(button,a.button):active:not(:disabled){background:var(--st-pressed)}
+:root #root :is(.app.shadcn-studio,.admin-page.shadcn-dashboard,.design-editor-v2,.auth-screen.shadcn-auth) :is(button:disabled,input:disabled,select:disabled){opacity:.5;cursor:not-allowed}
+:root #root :is(.app.shadcn-studio,.admin-page.shadcn-dashboard,.design-editor-v2,.auth-screen.shadcn-auth) :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea){
+ background:var(--st-field);color:var(--st-text);border:1px solid var(--st-line-strong)
+}
+:root #root :is(.app.shadcn-studio,.admin-page.shadcn-dashboard,.design-editor-v2,.auth-screen.shadcn-auth) :is(input,textarea)::placeholder{color:var(--st-faint);opacity:1}
+:root #root :is(.app.shadcn-studio,.admin-page.shadcn-dashboard,.design-editor-v2,.auth-screen.shadcn-auth) :is(input:not([type=checkbox]):not([type=radio]),select,textarea):focus{border-color:var(--st-accent);outline:0;box-shadow:var(--st-ring)!important}
+:root #root :is(.app.shadcn-studio,.admin-page.shadcn-dashboard,.design-editor-v2,.auth-screen.shadcn-auth) :is(button,a,summary):focus-visible{outline:2px solid var(--st-accent);outline-offset:2px}
+:root #root :is(input[type=checkbox],input[type=radio]){accent-color:var(--st-accent)}
+/* Birincil eylem: indigo gradyan */
+:root #root :is(.app.shadcn-studio,.admin-page.shadcn-dashboard,.design-editor-v2,.auth-screen.shadcn-auth) :is(button.primary,.run-button:not(.stop-button),.reference-launch,.download-button:not(.corel-transfer-button):not(.rdworks-transfer-button),.editor-publish-button,.auth-login-submit){
+ background:linear-gradient(135deg,var(--st-accent),var(--st-accent-2))!important;color:var(--st-accent-ink)!important;border:1px solid transparent!important;font-weight:700
+}
+:root #root :is(.app.shadcn-studio,.admin-page.shadcn-dashboard,.design-editor-v2,.auth-screen.shadcn-auth) :is(button.primary,.run-button:not(.stop-button),.reference-launch,.download-button:not(.corel-transfer-button):not(.rdworks-transfer-button),.editor-publish-button,.auth-login-submit):hover:not(:disabled){filter:brightness(1.07)}
+:root #root :is(.app.shadcn-studio,.admin-page.shadcn-dashboard) :is(.danger-button,.stop-button,.field-error,.error-banner,.auth-error){color:var(--st-danger-ink);border-color:var(--st-danger)}
+/* Seçili/aktif düğmeler (dönüş seçimi, görünüm modu, araç çubuğu) */
+:root #root .app.shadcn-studio :is(button.active,button[aria-pressed=true]:not(.part-select),.result-mode button[aria-pressed=true]),
+:root #root .admin-page.shadcn-dashboard .admin-sidebar nav button[aria-current=page]{
+ background:var(--st-accent-soft);color:var(--st-accent);border-color:transparent
+}
+
+/* Parça listesi */
+:root #root .app.shadcn-studio :is(.parts-list,.part-properties-disclosure,.solver-options,.material-settings,.result-details,.production-series){
+ background:transparent;color:var(--st-text);border-color:var(--st-line);border-radius:var(--st-radius)
+}
+:root #root .app.shadcn-studio .part-row{background:var(--st-surface);color:var(--st-text);border:1px solid var(--st-line);border-radius:var(--st-radius)}
+:root #root .app.shadcn-studio .part-row:hover{background:var(--st-hover)}
+:root #root .app.shadcn-studio .part-row.selected{background:var(--st-accent-soft);border-color:var(--st-accent)}
+
+/* Tuval: temiz yüzey, ince ızgara. Siyah arka plan sorunu burada çözülür. */
+:root #root .app.shadcn-studio :is(.canvas-wrap,.drawing-panel){background:var(--st-desk)}
+:root #root .app.shadcn-studio .material-width-band>rect{fill:var(--st-sheet);stroke:none}
+:root #root .app.shadcn-studio .material-width-band>path{fill:none;stroke:var(--st-line-strong);stroke-width:1}
+:root #root .app.shadcn-studio .material-width-outside>rect{fill:var(--st-outside)}
+:root #root .app.shadcn-studio .material-frame>rect{fill:var(--st-sheet);stroke:var(--st-line-strong);stroke-width:1}
+:root #root .app.shadcn-studio .material-frame>text{fill:var(--st-muted)}
+:root #root .app.shadcn-studio .coordinate-grid>path{stroke:var(--st-grid);stroke-width:.8}
+:root #root .app.shadcn-studio .coordinate-grid>path.major{stroke:var(--st-grid-major)}
+:root #root .app.shadcn-studio .coordinate-grid>path.origin{stroke:var(--st-faint);stroke-width:1}
+:root #root .app.shadcn-studio .coordinate-rulers>rect{fill:var(--st-bar)}
+:root #root .app.shadcn-studio .coordinate-rulers>text{fill:var(--st-muted)}
+:root #root .app.shadcn-studio .coordinate-rulers>path{stroke:var(--st-line-strong)}
+:root #root .app.shadcn-studio :is(.canvas-tools,.material-size-badge,.project-status,.canvas-hint,.result-mode,.series-multiplier,.statusbar .metrics>span){
+ background:var(--st-bar);color:var(--st-text);border:1px solid var(--st-line);border-radius:var(--st-radius);
+ -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:none
+}
+:root #root .app.shadcn-studio .canvas-tools>button:not([aria-pressed=true]){background:transparent;color:var(--st-muted);border-color:transparent}
+:root #root .app.shadcn-studio .canvas-tools>button:hover:not(:disabled){background:var(--st-hover);color:var(--st-text)}
+:root #root .app.shadcn-studio .empty-project{background:var(--st-surface);color:var(--st-text);border:1px solid var(--st-line);border-radius:var(--st-radius-lg);box-shadow:var(--st-shadow)}
+:root #root .app.shadcn-studio .empty-project h2{font-size:20px;font-weight:750;color:var(--st-text)}
+
+/* Admin tablo, grafik, yan menü */
+:root #root .admin-page.shadcn-dashboard :is(.admin-user-row,.admin-user-row:nth-child(odd),.admin-settings-grid,.sd-search-field,.sd-chart-track){
+ background:var(--st-surface);color:var(--st-text);border-color:var(--st-line)
+}
+:root #root .admin-page.shadcn-dashboard .admin-user-row:hover{background:var(--st-hover)}
+:root #root .admin-page.shadcn-dashboard .sd-chart-bar{background:linear-gradient(180deg,var(--st-accent-2),var(--st-accent))}
+:root #root .admin-page.shadcn-dashboard .admin-sidebar nav button:not([aria-current=page]){background:transparent;border-color:transparent;color:var(--st-muted)}
+:root #root .admin-page.shadcn-dashboard .admin-sidebar nav button:not([aria-current=page]):hover{background:var(--st-hover);color:var(--st-text)}
+
+/* Pencereler, menüler, giriş kartı */
+:root #root .app.shadcn-studio :is(dialog.modal,.cad-snapping>div,.auth-account-dropdown,.corel-bridge-prompt,.project-menu>div),
+:root #root .auth-screen.shadcn-auth .auth-card,
+:root #root .auth-screen.shadcn-auth.auth-overlay .auth-card.auth-card--serula-login{
+ background:var(--st-surface);color:var(--st-text);border:1px solid var(--st-line);border-radius:var(--st-radius-lg);box-shadow:var(--st-shadow)
+}
+:root #root .app.shadcn-studio dialog.modal::backdrop{background:rgb(10 13 20 / 55%);backdrop-filter:blur(3px)}
+:root #root .auth-screen.shadcn-auth.auth-overlay .auth-card--serula-login :is(h1,label,p,small,.auth-login-dismiss){color:var(--st-text)}
+:root #root .auth-screen.shadcn-auth.auth-overlay .auth-card--serula-login>p,
+:root #root .auth-screen.shadcn-auth.auth-overlay .auth-card--serula-login>small,
+:root #root .auth-screen.shadcn-auth.auth-overlay .auth-card--serula-login .auth-or{color:var(--st-muted)}
+:root #root .auth-screen.shadcn-auth.auth-overlay .auth-card--serula-login :is(.auth-tabs,.auth-or span){background:var(--st-header);color:var(--st-muted);border-radius:var(--st-radius)}
+:root #root .auth-screen.shadcn-auth.auth-overlay .auth-card--serula-login .auth-tabs button.active{background:var(--st-surface);color:var(--st-text)}
+:root #root .auth-screen.shadcn-auth.auth-overlay .auth-card--serula-login .auth-google-button,
+:root #root .app.shadcn-studio #serula-account-slot :is(.auth-account-menu>summary,.auth-login-header,.auth-avatar){
+ background:var(--st-surface);color:var(--st-text);border-color:var(--st-line-strong)
+}
+
+/* OTP formu */
+:root #root .auth-screen.shadcn-auth .auth-card.serula-otp-form{background:var(--st-surface);border-color:var(--st-line);box-shadow:var(--st-shadow)}
+:root #root .serula-otp-check{color:var(--st-accent)}
+:root #root .serula-otp-heading{color:var(--st-text)}
+:root #root .serula-otp-description,
+:root #root .auth-screen.shadcn-auth .auth-card.serula-otp-form .serula-otp-back{color:var(--st-muted)}
+:root #root .auth-screen.shadcn-auth .auth-card.serula-otp-form .serula-otp-digit{background:var(--st-field);color:var(--st-text);border:1px solid var(--st-line-strong);box-shadow:none;border-radius:var(--st-radius)}
+:root #root .auth-screen.shadcn-auth .auth-card.serula-otp-form .serula-otp-digit:is(:hover,:focus){border-color:var(--st-accent);background:var(--st-field)}
+:root #root .auth-screen.shadcn-auth .auth-card.serula-otp-form .serula-otp-btn1{background:linear-gradient(135deg,var(--st-accent),var(--st-accent-2));border:0;color:var(--st-accent-ink);box-shadow:none}
+:root #root .auth-screen.shadcn-auth .auth-card.serula-otp-form .serula-otp-btn2{background:var(--st-surface);border:1px solid var(--st-line-strong);color:var(--st-text);box-shadow:none}
+
+/* İnce kaydırma çubukları */
+:root *{scrollbar-width:thin;scrollbar-color:var(--st-line-strong) transparent}
