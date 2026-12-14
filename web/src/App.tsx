@@ -109,25 +109,11 @@ export default function App({initialDocument=emptyProject(),initialError='',load
   function cancelDefaultExample() {defaultExampleCancelled.current=true;setLoadingExample(false);}
   useEffect(()=>{
     let disposed=false;
+    // Start every visit with a fresh workspace. Browser autosaves remain available
+    // for status/backup purposes, but are deliberately not restored on startup.
+    setRecoveryReady(true);
     void (async()=>{
       try {
-        try {
-          const saved=await recoveryStore.loadLatest();
-          if(disposed)return;
-          if(defaultExampleCancelled.current){setRecoveryReady(true);return;}
-          if(saved) {
-            const reply=await geometryTask({type:'import',runId:0,documentRevision:0,files:[{name:'recovery.json',text:JSON.stringify(saved)}],scale:1});
-            if(disposed)return;
-            if(defaultExampleCancelled.current){setRecoveryReady(true);return;}
-            if(reply.type!=='import-review')throw Error('Önceki proje geri yüklenemedi.');
-            switchProject({...reply.review,saved:false});
-            setRecoveryReady(true);
-            return;
-          }
-          setRecoveryReady(true);
-        } catch {
-          if(!disposed)setRecoveryError('Tarayıcı kaydı kullanılamıyor. Bir kopya saklamak için projeyi dışa aktarın.');
-        }
         if(!loadDefaultExample)return;
         const imported=await loadExample('gardeyn2.json',AbortSignal.timeout(10000));
         if(disposed||defaultExampleCancelled.current)return;
@@ -138,7 +124,7 @@ export default function App({initialDocument=emptyProject(),initialError='',load
         setDoc(document);setExported({document});setFitRequest(n=>n+1);
       } catch(error) {
         if(!disposed&&!defaultExampleCancelled.current)setError(`Demo yüklenemedi. Yine de yeni proje oluşturabilir veya dosya içe aktarabilirsiniz. ${String(error)}`);
-      } finally {if(!disposed){setRecoveryReady(true);setLoadingExample(false);}}
+      } finally {if(!disposed)setLoadingExample(false);}
     })();
     return ()=>{disposed=true;};
   },[loadDefaultExample]);
