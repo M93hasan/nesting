@@ -1,0 +1,1819 @@
+/*
+ * Serula Nesting Pro — Neutral CAD Design System (Fusion 360 / Rhino inspired)
+ * Single source of visual presentation for Studio and Admin (/admin, /admin2).
+ * - Pure neutral aluminum-gray (light) and matte graphite (dark); zero blue cast.
+ * - Soft rounded, tactile filled controls (replaces flat 1px wireframe boxes).
+ * - Color is reserved for CAD part geometry and subtle semantic status indicators.
+ * - Preserves all CAD layout geometry, hit targets, events, and keyboard access.
+ */
+@layer legacy-shadcn;
+
+:root {
+  /* Light: Anodized Aluminum & Clean Drafting Paper */
+  --cad-desk: #eaebee;
+  --cad-panel: #f5f6f7;
+  --cad-elevated: #ffffff;
+  --cad-field: #ecedf0;
+  --cad-field-hover: #e4e6ea;
+  --cad-control: #ffffff;
+  --cad-control-bottom: #f3f4f6;
+  --cad-control-hover: #fafafa;
+  --cad-control-active: #e6e8ec;
+  --cad-track: #e6e8eb;
+  --cad-thumb: #ffffff;
+  --cad-row-hover: rgba(0, 0, 0, 0.04);
+  --cad-row-selected: rgba(0, 0, 0, 0.075);
+
+  --cad-ink: #171719;
+  --cad-ink-2: #44454a;
+  --cad-ink-3: #6a6c73;
+
+  --cad-primary: #1c1c1f;
+  --cad-primary-hover: #303036;
+  --cad-primary-ink: #ffffff;
+
+  --cad-divider: rgba(0, 0, 0, 0.075);
+  --cad-edge: rgba(0, 0, 0, 0.09);
+  --cad-edge-strong: rgba(0, 0, 0, 0.16);
+  --cad-ring: #171719;
+
+  --cad-shadow-control: 0 1px 2px rgba(0, 0, 0, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --cad-shadow-control-hover: 0 2px 6px rgba(0, 0, 0, 0.09), inset 0 1px 0 #ffffff;
+  --cad-shadow-primary: 0 2px 7px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  --cad-shadow-float: 0 6px 20px rgba(0, 0, 0, 0.09), 0 1px 2px rgba(0, 0, 0, 0.05);
+  --cad-shadow-card: 0 1px 3px rgba(0, 0, 0, 0.05), 0 1px 1px rgba(0, 0, 0, 0.03);
+  --cad-shadow-thumb: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 1px rgba(0, 0, 0, 0.04);
+
+  /* CAD Drafting Surface */
+  --cad-canvas-desk: #e3e4e7;
+  --cad-sheet: #ffffff;
+  --cad-sheet-edge: rgba(0, 0, 0, 0.22);
+  --cad-grid: rgba(0, 0, 0, 0.06);
+  --cad-origin: rgba(0, 0, 0, 0.28);
+  --cad-ruler-bg: #ededef;
+  --cad-ruler-ink: #5e6066;
+
+  /* Status */
+  --cad-ok: #1a9b60;
+  --cad-ok-bg: rgba(26, 155, 96, 0.11);
+  --cad-ok-ink: #13784a;
+  --cad-warn: #d4820f;
+  --cad-warn-bg: rgba(212, 130, 15, 0.13);
+  --cad-warn-ink: #9c5f06;
+  --cad-danger: #c63636;
+  --cad-danger-bg: rgba(198, 54, 54, 0.1);
+
+  /* Shared metrics & backward-compatible vars */
+  --zz-scale: 1;
+  --cad-font: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+  --cad-r-btn: 10px;
+  --cad-r-field: 10px;
+  --cad-r-card: 14px;
+
+  color-scheme: light;
+}
+
+:root[data-serula-theme="dark"] {
+  /* Dark: Pure Matte Graphite / Neutral Charcoal (ZERO blue/navy cast) */
+  --cad-desk: #161618;
+  --cad-panel: #1f1f22;
+  --cad-elevated: #27272b;
+  --cad-field: #17171a;
+  --cad-field-hover: #2c2c31;
+  --cad-control: #343439;
+  --cad-control-bottom: #2b2b30;
+  --cad-control-hover: #3d3d43;
+  --cad-control-active: #252529;
+  --cad-track: #141416;
+  --cad-thumb: #36363c;
+  --cad-row-hover: rgba(255, 255, 255, 0.05);
+  --cad-row-selected: rgba(255, 255, 255, 0.1);
+
+  --cad-ink: #f1f1f3;
+  --cad-ink-2: #c5c6cb;
+  --cad-ink-3: #8e9097;
+
+  --cad-primary: #f1f1f3;
+  --cad-primary-hover: #ffffff;
+  --cad-primary-ink: #141416;
+
+  --cad-divider: rgba(255, 255, 255, 0.08);
+  --cad-edge: rgba(255, 255, 255, 0.09);
+  --cad-edge-strong: rgba(255, 255, 255, 0.18);
+  --cad-ring: #f1f1f3;
+
+  --cad-shadow-control: 0 1px 2px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --cad-shadow-control-hover: 0 2px 6px rgba(0, 0, 0, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --cad-shadow-primary: 0 2px 10px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  --cad-shadow-float: 0 8px 28px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.07);
+  --cad-shadow-card: 0 2px 8px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --cad-shadow-thumb: 0 1px 3px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+
+  --cad-canvas-desk: #18181a;
+  --cad-sheet: #212124;
+  --cad-sheet-edge: rgba(255, 255, 255, 0.22);
+  --cad-grid: rgba(255, 255, 255, 0.052);
+  --cad-origin: rgba(255, 255, 255, 0.25);
+  --cad-ruler-bg: #1b1b1e;
+  --cad-ruler-ink: #8c8e95;
+
+  --cad-ok: #34d399;
+  --cad-ok-bg: rgba(52, 211, 153, 0.14);
+  --cad-ok-ink: #6ee7b7;
+  --cad-warn: #fbbf24;
+  --cad-warn-bg: rgba(251, 191, 36, 0.14);
+  --cad-warn-ink: #fcd34d;
+  --cad-danger: #f87171;
+  --cad-danger-bg: rgba(248, 113, 113, 0.13);
+
+  color-scheme: dark;
+}
+
+/* ---------- Base Scope ---------- */
+:root body {
+  font-family: var(--cad-font);
+  background: var(--cad-desk);
+  color: var(--cad-ink);
+  font-size: calc(13px * var(--zz-scale));
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+}
+
+:root #root :is(.app.shadcn-studio, .admin-page.shadcn-dashboard) {
+  --accent: var(--cad-primary);
+  --ink: var(--cad-ink);
+  --muted: var(--cad-ink-3);
+  --border: var(--cad-divider);
+  --panel: var(--cad-panel);
+  --page: var(--cad-desk);
+  --material-fill: var(--cad-sheet);
+  --studio-ink: var(--cad-ink);
+  --studio-muted: var(--cad-ink-3);
+  --studio-border: var(--cad-divider);
+  --studio-surface: var(--cad-panel);
+  --studio-soft: var(--cad-field);
+  --studio-ring: var(--cad-ring);
+  --studio-primary: var(--cad-primary);
+  --studio-danger: var(--cad-danger);
+  --sd-page: var(--cad-desk);
+  --sd-card: var(--cad-elevated);
+  --sd-ink: var(--cad-ink);
+  --sd-muted: var(--cad-ink-3);
+  --sd-border: var(--cad-divider);
+  --sd-primary: var(--cad-primary);
+  --sd-hover: var(--cad-row-hover);
+  font-family: var(--cad-font);
+  font-size: calc(13px * var(--zz-scale));
+  color: var(--cad-ink);
+  background: var(--cad-desk);
+}
+
+/* Hide project save badge visually while preserving data-save-state / recovery banners */
+:root #root .project-status[hidden] {
+  display: none !important;
+}
+
+/* ---------- Focus & Form Foundations ---------- */
+:root #root :is(.app.shadcn-studio, .admin-page.shadcn-dashboard) :is(button, a, summary, input, select, textarea):focus-visible {
+  outline: 2px solid var(--cad-ring);
+  outline-offset: 2px;
+}
+
+:root #root :is(.app.shadcn-studio, .admin-page.shadcn-dashboard) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea) {
+  background: var(--cad-field);
+  color: var(--cad-ink);
+  border: 0;
+  border-radius: var(--cad-r-field);
+  font-family: var(--cad-font);
+  font-size: calc(13px * var(--zz-scale));
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  box-shadow: none;
+  transition: background-color 120ms ease;
+}
+
+:root #root :is(.app.shadcn-studio, .admin-page.shadcn-dashboard) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea):hover:not(:disabled) {
+  background: var(--cad-field-hover);
+}
+
+:root #root :is(.app.shadcn-studio, .admin-page.shadcn-dashboard) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea):focus {
+  background: var(--cad-elevated);
+  outline: 2px solid var(--cad-ring);
+  outline-offset: 0;
+}
+
+:root #root :is(.app.shadcn-studio, .admin-page.shadcn-dashboard) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea):disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+
+:root #root :is(.app.shadcn-studio, .admin-page.shadcn-dashboard) :is(input[type="checkbox"], input[type="radio"]) {
+  accent-color: var(--cad-ink);
+}
+
+/* ---------- Soft Tactile Rounded Buttons (No flat 1px wireframe boxes) ---------- */
+:root #root :is(.app.shadcn-studio, .admin-page.shadcn-dashboard) :is(button:not(.part-select):not(.text-button):not(.remove-part):not(.sd-nav-button):not(.primary):not(.reference-launch), a.button, .project-menu > summary) {
+  border: 0;
+  border-radius: var(--cad-r-btn);
+  background: linear-gradient(180deg, var(--cad-control) 0%, var(--cad-control-bottom) 100%);
+  color: var(--cad-ink);
+  box-shadow: var(--cad-shadow-control);
+  font-family: var(--cad-font);
+  font-size: calc(12.5px * var(--zz-scale));
+  font-weight: 550;
+  transition: background 120ms ease, box-shadow 120ms ease, transform 80ms ease;
+}
+
+:root #root :is(.app.shadcn-studio, .admin-page.shadcn-dashboard) :is(button:not(.part-select):not(.text-button):not(.remove-part):not(.sd-nav-button):not(.primary):not(.reference-launch), a.button, .project-menu > summary):hover:not(:disabled) {
+  background: var(--cad-control-hover);
+  box-shadow: var(--cad-shadow-control-hover);
+  color: var(--cad-ink);
+}
+
+:root #root :is(.app.shadcn-studio, .admin-page.shadcn-dashboard) :is(button:not(.part-select):not(.text-button):not(.remove-part):not(.primary):not(.reference-launch), a.button):active:not(:disabled) {
+  background: var(--cad-control-active);
+  transform: translateY(0.5px);
+}
+
+/* Primary High-Contrast Neutral CTA */
+:root #root :is(.app.shadcn-studio, .admin-page.shadcn-dashboard) :is(button.primary, button.run-button.reference-launch, a.admin-workspace-link) {
+  background: var(--cad-primary);
+  color: var(--cad-primary-ink);
+  box-shadow: var(--cad-shadow-primary);
+  border: 0;
+  border-radius: 12px;
+  font-family: var(--cad-font);
+  font-size: calc(13px * var(--zz-scale));
+  font-weight: 600;
+  transition: background 120ms ease, box-shadow 120ms ease, transform 80ms ease;
+}
+
+:root #root :is(.app.shadcn-studio, .admin-page.shadcn-dashboard) :is(button.primary, button.run-button.reference-launch, a.admin-workspace-link):hover:not(:disabled) {
+  background: var(--cad-primary-hover);
+  color: var(--cad-primary-ink);
+  box-shadow: var(--cad-shadow-primary);
+}
+
+:root #root .app.shadcn-studio .reference-launch .launch-rocket,
+:root #root .app.shadcn-studio .reference-launch:hover:enabled .launch-rocket {
+  transform: none;
+}
+
+/* Soft Ghost & Quiet Danger Actions */
+:root #root .app.shadcn-studio :is(.header nav > button, .panel-title-actions > button, .history > button, .canvas-tools > button, .cad-snapping > summary) {
+  background: transparent;
+  box-shadow: none;
+  color: var(--cad-ink-2);
+  font-weight: 500;
+}
+
+:root #root .app.shadcn-studio :is(.header nav > button, .panel-title-actions > button, .history > button, .canvas-tools > button, .cad-snapping > summary):hover:not(:disabled) {
+  background: var(--cad-row-hover);
+  box-shadow: none;
+  color: var(--cad-ink);
+}
+
+:root #root .app.shadcn-studio .remove-part {
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--cad-ink-3);
+}
+
+:root #root .app.shadcn-studio .remove-part:hover:not(:disabled) {
+  background: var(--cad-danger-bg);
+  color: var(--cad-danger);
+}
+
+:root #root :is(.app.shadcn-studio, .admin-page.shadcn-dashboard) :is(.danger-button, .clear-all-parts, .stop-button) {
+  background: transparent;
+  box-shadow: none;
+  color: var(--cad-danger);
+  border: 0;
+}
+
+:root #root :is(.app.shadcn-studio, .admin-page.shadcn-dashboard) :is(.danger-button, .clear-all-parts, .stop-button):hover:not(:disabled) {
+  background: var(--cad-danger-bg);
+  color: var(--cad-danger);
+  box-shadow: none;
+}
+
+:root #root .app.shadcn-studio .stop-button {
+  background: var(--cad-danger-bg);
+  font-weight: 600;
+}
+
+/* Disabled State */
+:root #root :is(.app.shadcn-studio, .admin-page.shadcn-dashboard) button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* Pressed / Segmented Active Controls */
+:root #root .app.shadcn-studio :is(.rotation-choice .row-actions, .result-mode) {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 11px;
+  background: var(--cad-track);
+  border: 0;
+}
+
+:root #root .app.shadcn-studio :is(.rotation-choice .row-actions button, .result-mode button) {
+  background: transparent;
+  box-shadow: none;
+  color: var(--cad-ink-3);
+  border-radius: 8px;
+  font-weight: 550;
+}
+
+:root #root .app.shadcn-studio :is(.rotation-choice .row-actions button[aria-pressed="true"], .result-mode button[aria-pressed="true"]) {
+  background: var(--cad-thumb);
+  color: var(--cad-ink);
+  box-shadow: var(--cad-shadow-thumb);
+  font-weight: 600;
+}
+
+:root #root .app.shadcn-studio .canvas-tools > button[aria-pressed="true"] {
+  background: var(--cad-row-selected);
+  color: var(--cad-ink);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.12);
+  font-weight: 600;
+}
+
+/* ---------- STUDIO CHROME & PANELS ---------- */
+:root #root .app.shadcn-studio > .header {
+  background: var(--cad-panel);
+  color: var(--cad-ink);
+  border: 0;
+  border-bottom: 1px solid var(--cad-divider);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+:root #root .app.shadcn-studio .serula-brand {
+  color: var(--cad-ink);
+  text-decoration: none;
+}
+
+:root #root .app.shadcn-studio .serula-brand strong {
+  color: var(--cad-ink);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+:root #root .app.shadcn-studio :is(.serula-brand span, .tagline, .studio-canvas-context, .studio-canvas-eyebrow, .import-formats, .muted) {
+  color: var(--cad-ink-3);
+}
+
+:root #root .app.shadcn-studio .tagline {
+  font-size: 11px;
+}
+
+:root #root .app.shadcn-studio #serula-account-slot :is(.auth-account-menu > summary, .auth-login-header) {
+  background: linear-gradient(180deg, var(--cad-control) 0%, var(--cad-control-bottom) 100%);
+  color: var(--cad-ink);
+  border: 0;
+  border-radius: 999px;
+  box-shadow: var(--cad-shadow-control);
+  font-weight: 600;
+}
+
+:root #root .app.shadcn-studio #serula-account-slot .auth-avatar {
+  background: var(--cad-field);
+  color: var(--cad-ink);
+  border-radius: 50%;
+}
+
+:root #root .app.shadcn-studio #serula-account-slot .auth-account-dropdown {
+  background: var(--cad-elevated);
+  color: var(--cad-ink);
+  border: 0;
+  border-radius: 14px;
+  box-shadow: var(--cad-shadow-float);
+}
+
+:root #root .app.shadcn-studio > .main-workspace {
+  background: var(--cad-desk);
+}
+
+:root #root .app.shadcn-studio > .main-workspace > :is(.sidebar, .material-panel) {
+  background: var(--cad-panel);
+  color: var(--cad-ink);
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+:root #root .app.shadcn-studio > .main-workspace > .sidebar {
+  border-right: 1px solid var(--cad-divider);
+}
+
+:root #root .app.shadcn-studio > .main-workspace > .material-panel {
+  border-left: 1px solid var(--cad-divider);
+}
+
+:root #root .app.shadcn-studio > .main-workspace > .drawing-panel {
+  background: var(--cad-canvas-desk);
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+:root #root .app.shadcn-studio .panel-title {
+  background: transparent;
+  border: 0;
+  color: var(--cad-ink);
+}
+
+:root #root .app.shadcn-studio .panel-title h2 {
+  font-size: calc(14px * var(--zz-scale));
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  color: var(--cad-ink);
+}
+
+:root #root .app.shadcn-studio .panel-title h2 > span {
+  background: var(--cad-field);
+  border: 0;
+  border-radius: 999px;
+  padding: 2px 8px;
+  color: var(--cad-ink-2);
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+:root #root .app.shadcn-studio .studio-canvas-heading {
+  background: var(--cad-panel);
+  border-bottom: 1px solid var(--cad-divider);
+  padding: 6px 14px;
+  min-height: 40px;
+}
+
+:root #root .app.shadcn-studio .studio-canvas-heading h1 {
+  font-size: calc(14px * var(--zz-scale));
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  color: var(--cad-ink);
+}
+
+:root #root .app.shadcn-studio .studio-canvas-eyebrow {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+}
+
+/* ---------- Soft Elevated Cards Inside Panels ---------- */
+:root #root .app.shadcn-studio :is(.production-series, .part-properties-disclosure, .solver-options) {
+  background: var(--cad-elevated);
+  border: 0;
+  border-radius: 12px;
+  box-shadow: var(--cad-shadow-card);
+  color: var(--cad-ink);
+}
+
+:root #root .app.shadcn-studio :is(.part-properties-disclosure, .solver-options) > summary {
+  color: var(--cad-ink);
+  font-weight: 600;
+  border-radius: 12px;
+}
+
+:root #root .app.shadcn-studio :is(.part-properties-disclosure, .solver-options)[open] > summary {
+  border-bottom: 1px solid var(--cad-divider);
+  border-radius: 12px 12px 0 0;
+}
+
+:root #root .app.shadcn-studio .series-multiplier {
+  background: var(--cad-field);
+  border: 0;
+  border-radius: 8px;
+}
+
+:root #root .app.shadcn-studio .series-multiplier > input {
+  background: transparent;
+  font-weight: 700;
+}
+
+/* Parts List */
+:root #root .app.shadcn-studio .parts-list {
+  background: transparent;
+  padding: 4px 8px;
+}
+
+:root #root .app.shadcn-studio .part-row {
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  margin: 2px 0;
+  padding: 5px 7px;
+  transition: background-color 100ms ease;
+}
+
+:root #root .app.shadcn-studio .part-row:hover {
+  background: var(--cad-row-hover);
+}
+
+:root #root .app.shadcn-studio :is(.part-row.selected, .part-row:has(.part-select[aria-pressed="true"])) {
+  background: var(--cad-row-selected);
+}
+
+:root #root .app.shadcn-studio .part-select {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--cad-ink);
+  text-align: left;
+}
+
+:root #root .app.shadcn-studio .part-select > span {
+  color: var(--cad-ink);
+  font-weight: 550;
+}
+
+:root #root .app.shadcn-studio .part-select small {
+  color: var(--cad-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+:root #root .app.shadcn-studio .part-row > input {
+  border-radius: 8px;
+  text-align: center;
+  font-weight: 600;
+}
+
+:root #root .app.shadcn-studio .material-panel .settings > label {
+  color: var(--cad-ink-2);
+  font-size: 12px;
+  font-weight: 550;
+}
+
+:root #root .app.shadcn-studio .material-panel .settings > small {
+  color: var(--cad-ink-3);
+  line-height: 1.45;
+}
+
+/* ---------- CAD Drafting Surface (Adapts cleanly to BOTH Light and Dark!) ---------- */
+:root #root .app.shadcn-studio .canvas-wrap {
+  background: var(--cad-canvas-desk);
+}
+
+:root #root .app.shadcn-studio .material-width-band > rect {
+  fill: var(--cad-sheet);
+  stroke: none;
+}
+
+:root #root .app.shadcn-studio .material-width-band > path {
+  fill: none;
+  stroke: var(--cad-sheet-edge);
+  stroke-width: 1.1;
+}
+
+:root #root .app.shadcn-studio .material-width-outside > rect {
+  fill: var(--cad-canvas-desk);
+}
+
+:root #root .app.shadcn-studio .material-frame > rect {
+  fill: var(--cad-sheet);
+  stroke: var(--cad-sheet-edge);
+  stroke-width: 1.2;
+}
+
+:root #root .app.shadcn-studio .material-frame > text {
+  fill: var(--cad-ink-2);
+}
+
+:root #root .app.shadcn-studio .coordinate-grid > path {
+  stroke: var(--cad-grid);
+  stroke-width: 0.9;
+}
+
+:root #root .app.shadcn-studio .coordinate-grid > path.origin {
+  stroke: var(--cad-origin);
+  stroke-width: 1.15;
+}
+
+:root #root .app.shadcn-studio .coordinate-rulers > rect {
+  fill: var(--cad-ruler-bg);
+  stroke: var(--cad-divider);
+  stroke-width: 0.5;
+}
+
+:root #root .app.shadcn-studio .coordinate-rulers > path {
+  stroke: var(--cad-edge-strong);
+  stroke-width: 1;
+}
+
+:root #root .app.shadcn-studio .coordinate-rulers > text {
+  fill: var(--cad-ruler-ink);
+}
+
+/* Floating Canvas Toolbars */
+:root #root .app.shadcn-studio :is(.canvas-tools, .material-size-badge, .empty-project) {
+  background: var(--cad-elevated);
+  color: var(--cad-ink);
+  border: 0;
+  border-radius: 12px;
+  box-shadow: var(--cad-shadow-float);
+}
+
+:root #root .app.shadcn-studio .canvas-tools {
+  padding: 4px;
+  gap: 3px;
+}
+
+:root #root .app.shadcn-studio .material-size-badge {
+  font-variant-numeric: tabular-nums;
+  font-weight: 550;
+  padding: 6px 12px;
+  font-size: 12px;
+}
+
+:root #root .app.shadcn-studio .canvas-hint {
+  background: var(--cad-elevated);
+  color: var(--cad-ink-3);
+  border-radius: 8px;
+  box-shadow: var(--cad-shadow-card);
+  padding: 5px 10px;
+}
+
+:root #root .app.shadcn-studio .drawing-panel:has(.empty-project) .canvas-hint {
+  display: none;
+}
+
+:root #root .app.shadcn-studio .empty-project {
+  padding: 24px 28px;
+  border-radius: 16px;
+}
+
+:root #root .app.shadcn-studio .empty-project p {
+  color: var(--cad-ink-3);
+}
+
+:root #root .app.shadcn-studio .result-details {
+  background: var(--cad-panel);
+  border-top: 1px solid var(--cad-divider);
+  color: var(--cad-ink);
+}
+
+:root #root .app.shadcn-studio :is(.cad-snapping > div, .project-menu > div, .corel-bridge-prompt) {
+  background: var(--cad-elevated);
+  color: var(--cad-ink);
+  border: 0;
+  border-radius: 14px;
+  box-shadow: var(--cad-shadow-float);
+}
+
+/* ---------- Bottom Precision Statusbar ---------- */
+:root #root .app.shadcn-studio > .statusbar {
+  background: var(--cad-panel);
+  color: var(--cad-ink);
+  border: 0;
+  border-top: 1px solid var(--cad-divider);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+:root #root .app.shadcn-studio .statusbar .metrics > span {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  color: var(--cad-ink-3);
+  font-size: 12px;
+  padding: 2px 12px 2px 0;
+  border-right: 1px solid var(--cad-divider);
+  font-variant-numeric: tabular-nums;
+}
+
+:root #root .app.shadcn-studio .statusbar .metrics > span:last-of-type {
+  border-right: 0;
+}
+
+:root #root .app.shadcn-studio .statusbar .metrics strong {
+  color: var(--cad-ink);
+  font-size: 14px;
+  font-weight: 700;
+  margin-top: 1px;
+}
+
+:root #root .app.shadcn-studio .export-actions .download-button {
+  min-height: 36px;
+  padding: 0 13px;
+  border-radius: 10px;
+  font-weight: 550;
+}
+
+:root #root .app.shadcn-studio .export-actions .corel-transfer-button,
+:root #root .app.shadcn-studio .export-actions .rdworks-transfer-button {
+  background: var(--cad-field);
+  box-shadow: none;
+  color: var(--cad-ink);
+}
+
+:root #root .app.shadcn-studio .export-actions .corel-transfer-button:hover:not(:disabled),
+:root #root .app.shadcn-studio .export-actions .rdworks-transfer-button:hover:not(:disabled) {
+  background: var(--cad-field-hover);
+  box-shadow: none;
+}
+
+:root #root .app.shadcn-studio .run-state {
+  color: var(--cad-ink);
+  font-weight: 600;
+}
+
+:root #root .app.shadcn-studio .worker-status {
+  color: var(--cad-ink-3);
+}
+
+:root #root .app.shadcn-studio .error-banner {
+  background: var(--cad-danger-bg);
+  color: var(--cad-danger);
+  border-bottom: 1px solid var(--cad-divider);
+}
+
+/* ---------- Modals ---------- */
+:root #root .app.shadcn-studio dialog.modal {
+  background: var(--cad-elevated);
+  color: var(--cad-ink);
+  border: 0;
+  border-radius: 16px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.28);
+  padding: 22px;
+}
+
+:root #root .app.shadcn-studio dialog.modal::backdrop {
+  background: rgba(0, 0, 0, 0.44);
+  backdrop-filter: blur(4px);
+}
+
+/* ---------- Appearance Popover ---------- */
+:root #root .zz-appearance {
+  position: relative;
+  flex: none;
+}
+
+:root #root .zz-appearance > summary {
+  display: grid;
+  place-items: center;
+  list-style: none;
+  width: 34px;
+  height: 34px;
+  min-height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--cad-ink-2);
+  cursor: pointer;
+}
+
+:root #root .zz-appearance > summary::-webkit-details-marker {
+  display: none;
+}
+
+:root #root .zz-appearance > summary:hover {
+  background: var(--cad-row-hover);
+  color: var(--cad-ink);
+}
+
+:root #root .zz-appearance-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 80;
+  min-width: 224px;
+  padding: 14px;
+  display: grid;
+  gap: 10px;
+  background: var(--cad-elevated);
+  color: var(--cad-ink);
+  border: 0;
+  border-radius: 14px;
+  box-shadow: var(--cad-shadow-float);
+}
+
+:root #root .zz-appearance-popover label {
+  display: grid;
+  grid-template-columns: 1fr 106px;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--cad-ink-2);
+}
+
+:root #root .zz-appearance-popover select {
+  width: 100%;
+  min-height: 32px;
+  padding: 0 8px;
+}
+
+/* ---------- ADMIN DASHBOARD (/admin & /admin2) ---------- */
+:root #root .admin-page.shadcn-dashboard,
+:root #root .admin-page.shadcn-dashboard .admin-main {
+  background: var(--cad-desk);
+  color: var(--cad-ink);
+}
+
+:root #root .admin-page.shadcn-dashboard .admin-topbar {
+  background: var(--cad-panel);
+  color: var(--cad-ink);
+  border: 0;
+  border-bottom: 1px solid var(--cad-divider);
+  box-shadow: none;
+  min-height: 58px;
+}
+
+:root #root .admin-page.shadcn-dashboard .admin-brand strong,
+:root #root .admin-page.shadcn-dashboard .sd-breadcrumb strong {
+  color: var(--cad-ink);
+  font-weight: 700;
+}
+
+:root #root .admin-page.shadcn-dashboard :is(.admin-brand span, .sd-breadcrumb, .sd-sidebar-caption) {
+  color: var(--cad-ink-3);
+}
+
+:root #root .admin-page.shadcn-dashboard:not(.admin-mobile-page) .admin-sidebar,
+:root #root .admin-page.shadcn-dashboard .admin-sidebar {
+  background: var(--cad-panel);
+  color: var(--cad-ink);
+  border: 0;
+  border-right: 1px solid var(--cad-divider);
+}
+
+:root #root .admin-page.shadcn-dashboard .admin-sidebar nav button {
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--cad-ink-2);
+  font-weight: 500;
+}
+
+:root #root .admin-page.shadcn-dashboard .admin-sidebar nav button:hover {
+  background: var(--cad-row-hover);
+  color: var(--cad-ink);
+}
+
+:root #root .admin-page.shadcn-dashboard .admin-sidebar nav button[aria-current="page"],
+:root #root .admin-page.shadcn-dashboard .admin-sidebar nav button.active {
+  background: var(--cad-elevated);
+  color: var(--cad-ink);
+  box-shadow: var(--cad-shadow-card);
+  font-weight: 600;
+}
+
+:root #root .admin-page.shadcn-dashboard :is(.admin-card, .admin-metric, .admin-selected-user, .admin-support-box, .admin-screen-view, .admin-security-note) {
+  background: var(--cad-elevated);
+  color: var(--cad-ink);
+  border: 0;
+  border-radius: var(--cad-r-card);
+  box-shadow: var(--cad-shadow-card);
+}
+
+:root #root .admin-page.shadcn-dashboard .admin-metric-icon {
+  background: var(--cad-field);
+  border: 0;
+  border-radius: 10px;
+  color: var(--cad-ink-2);
+}
+
+:root #root .admin-page.shadcn-dashboard .admin-table-head {
+  background: var(--cad-panel);
+  color: var(--cad-ink-3);
+  border-bottom: 1px solid var(--cad-divider);
+}
+
+:root #root .admin-page.shadcn-dashboard .admin-user-row {
+  background: transparent;
+  border-bottom: 1px solid var(--cad-divider);
+}
+
+:root #root .admin-page.shadcn-dashboard .admin-user-row:nth-child(odd) {
+  background: transparent;
+}
+
+:root #root .admin-page.shadcn-dashboard .admin-user-row:hover {
+  background: var(--cad-row-hover);
+}
+
+:root #root .admin-page.shadcn-dashboard :is(.sd-search-field, .admin-settings-grid, .sd-chart-empty, .admin-version, .admin-badge, .sd-chart-total, .sd-user-online) {
+  background: var(--cad-field);
+  color: var(--cad-ink-2);
+  border: 0;
+  border-radius: 10px;
+}
+
+:root #root .admin-page.shadcn-dashboard .admin-connection {
+  background: var(--cad-ok-bg);
+  color: var(--cad-ok-ink);
+  border: 0;
+  border-radius: 999px;
+}
+
+:root #root .admin-page.shadcn-dashboard .sd-chart-track {
+  background: transparent;
+  border-bottom: 1px solid var(--cad-divider);
+}
+
+:root #root .admin-page.shadcn-dashboard .sd-chart-bar {
+  background: var(--cad-primary);
+  border-radius: 8px 8px 0 0;
+}
+
+:root #root .admin-page.shadcn-dashboard .sd-user-status-online {
+  background: var(--cad-ok-bg);
+  color: var(--cad-ok-ink);
+  border: 0;
+}
+
+:root #root .admin-page.shadcn-dashboard .sd-user-status-offline {
+  background: var(--cad-field);
+  color: var(--cad-ink-3);
+  border: 0;
+}
+
+:root #root .admin-page.shadcn-dashboard .admin-notice {
+  background: var(--cad-ok-bg);
+  color: var(--cad-ok-ink);
+  border: 0;
+  border-radius: 10px;
+}
+
+:root #root .admin-page.shadcn-dashboard .admin-global-search-results,
+:root #root .admin-page.shadcn-dashboard .admin-user-settings-results {
+  background: var(--cad-elevated);
+  border: 0;
+  border-radius: 12px;
+  box-shadow: var(--cad-shadow-float);
+}
+
+/* ---------- Scrollbars ---------- */
+:root #root :is(.app.shadcn-studio, .admin-page.shadcn-dashboard) ::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+:root #root :is(.app.shadcn-studio, .admin-page.shadcn-dashboard) ::-webkit-scrollbar-thumb {
+  background: var(--cad-edge-strong);
+  border-radius: 999px;
+}
+
+:root #root :is(.app.shadcn-studio, .admin-page.shadcn-dashboard) ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ---------- Structural Desktop Proportions (replaces compact-workspace.css) ---------- */
+@media (min-width: 700px) {
+  :root #root .app.shadcn-studio button:not(.part-select):not(.text-button):not(.remove-part) {
+    min-height: 36px;
+    padding: 0 12px;
+  }
+  :root #root .app.shadcn-studio :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select) {
+    min-height: 36px;
+    padding: 0 10px;
+  }
+  :root #root .app.shadcn-studio .panel-title {
+    min-height: 44px;
+    padding: 8px 14px;
+  }
+  :root #root .app.shadcn-studio .material-panel .settings {
+    gap: 12px;
+    padding: 12px 14px;
+    margin: 0;
+  }
+  :root #root .app.shadcn-studio .material-panel .settings label {
+    gap: 5px;
+  }
+  :root #root .app.shadcn-studio .material-panel :is(input:not([type="checkbox"]), select) {
+    width: 100%;
+  }
+  :root #root .app.shadcn-studio :is(.solver-options, .part-properties-disclosure) > summary {
+    min-height: 36px;
+    padding: 8px 12px;
+  }
+  :root #root .app.shadcn-studio .part-properties-disclosure .part-settings {
+    padding: 10px 12px;
+    gap: 8px;
+    margin-top: 0;
+  }
+  :root #root .app.shadcn-studio #parts-settings .production-series {
+    margin: 4px 10px 8px;
+    padding: 10px 12px;
+    gap: 4px;
+  }
+  :root #root .app.shadcn-studio #parts-settings .parts-list {
+    max-height: 34vh;
+  }
+  :root #root .app.shadcn-studio #parts-settings .part-row > input {
+    width: 44px;
+    min-height: 30px;
+    padding: 0 4px;
+  }
+  :root #root .app.shadcn-studio #parts-settings .part-row > .remove-part {
+    width: 28px;
+    min-width: 28px;
+    min-height: 28px;
+    padding: 0;
+  }
+  :root #root .app.shadcn-studio #parts-settings .add-shape {
+    padding: 8px 10px 4px;
+    gap: 8px;
+  }
+  :root #root .app.shadcn-studio #parts-settings .import-formats {
+    padding: 0 10px 4px;
+    font-size: 11px;
+  }
+  :root #root .app.shadcn-studio #parts-settings .history {
+    padding: 4px 10px;
+    gap: 6px;
+  }
+  :root #root .app.shadcn-studio #parts-settings .clear-all-parts {
+    margin: 4px 10px 8px;
+    width: calc(100% - 20px);
+    min-height: 32px;
+  }
+  :root #root .app.shadcn-studio #parts-settings .part-properties-disclosure {
+    margin: 4px 10px 10px;
+    width: calc(100% - 20px);
+  }
+  :root #root .app.shadcn-studio .canvas-tools > button,
+  :root #root .app.shadcn-studio .cad-snapping > summary {
+    min-width: 32px;
+    min-height: 30px;
+    padding: 0 9px;
+    border-radius: 8px;
+  }
+  :root #root .app.shadcn-studio > .statusbar {
+    min-height: 60px;
+    gap: 12px;
+    padding: 8px 14px;
+  }
+  :root #root .app.shadcn-studio .run-controls .run-button {
+    min-height: 40px;
+    height: 40px;
+    padding: 0 16px;
+  }
+  :root #root .app.shadcn-studio .statusbar .export-actions {
+    gap: 8px;
+  }
+  :root #root .app.shadcn-studio .header nav :is(button, a) {
+    min-height: 34px;
+    padding: 0 10px;
+  }
+}
+
+@media (min-width: 1100px) {
+  :root #root .app.shadcn-studio {
+    height: 100dvh;
+    min-height: 640px;
+    padding: 0;
+    gap: 0;
+  }
+  :root #root .app.shadcn-studio > .header {
+    height: 54px;
+    min-height: 54px;
+    padding: 0 14px;
+    gap: 12px;
+  }
+  :root #root .app.shadcn-studio > .header .serula-brand img {
+    width: 30px;
+    height: 30px;
+  }
+  :root #root .app.shadcn-studio > .main-workspace {
+    grid-template-columns: clamp(248px, 17vw, 272px) minmax(0, 1fr) clamp(260px, 18.5vw, 286px);
+    gap: 0;
+    min-height: 0;
+  }
+  :root #root .app.shadcn-studio .run-controls {
+    width: 222px;
+  }
+  :root[data-serula-density="compact"] #root .app.shadcn-studio > .header {
+    height: 44px;
+    min-height: 44px;
+  }
+  :root[data-serula-density="compact"] #root .app.shadcn-studio > .statusbar {
+    min-height: 50px;
+    padding: 5px 12px;
+  }
+}
+
+/* ---------- Precision Fixes: Rotation fit, Disabled tone, Auth select, Mobile layout ---------- */
+:root #root .app.shadcn-studio .panel-title button {
+  padding: 0 12px;
+  min-height: 32px;
+}
+
+:root #root .app.shadcn-studio .rotation-choice .row-actions {
+  gap: 2px;
+  padding: 3px;
+}
+
+:root #root .app.shadcn-studio .rotation-choice .row-actions button {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0 6px;
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+:root[data-serula-theme="dark"] #root :is(.app.shadcn-studio, .admin-page.shadcn-dashboard) button:disabled {
+  background: #252529;
+  color: #6e7077;
+  opacity: 1;
+  box-shadow: none;
+}
+
+:root[data-serula-theme="dark"] #root .app.shadcn-studio .error-banner {
+  background: #2f181b;
+  color: #fca5a5;
+  border-bottom: 1px solid rgba(248, 113, 113, 0.25);
+}
+
+/* Harmonize admin/user login select & input fields with card surface */
+:root #root .auth-screen.shadcn-auth .auth-card :is(input:not([type="checkbox"]):not([type="radio"]), select) {
+  background: #f3f4f6;
+  color: #171719;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 10px;
+}
+
+:root #root .auth-screen.shadcn-auth .auth-card :is(input:not([type="checkbox"]):not([type="radio"]), select):focus-visible {
+  outline: 2px solid #171719;
+  outline-offset: 0;
+  background: #ffffff;
+}
+
+@media (min-width: 1100px) {
+  :root #root .app.shadcn-studio > .main-workspace {
+    grid-template-columns: clamp(248px, 17vw, 272px) minmax(0, 1fr) clamp(276px, 19.5vw, 304px);
+    gap: 0;
+    min-height: 0;
+  }
+}
+
+/* Mobile ergonomics (<700px): same neutral CAD identity, zero overlaps, clean wrap */
+@media (max-width: 699px) {
+  :root #root .app.shadcn-studio > .header {
+    padding: 8px 12px;
+    gap: 8px;
+  }
+  :root #root .app.shadcn-studio > .header nav {
+    width: 100%;
+    flex-wrap: wrap;
+    overflow: visible;
+    gap: 6px;
+    justify-content: flex-start;
+  }
+  :root #root .app.shadcn-studio > .header nav > :is(button, a) {
+    min-height: 36px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+  :root #root .zz-appearance > summary {
+    width: 36px;
+    height: 36px;
+    min-height: 36px;
+  }
+  :root #root .zz-appearance-popover {
+    position: fixed;
+    top: 98px;
+    right: 12px;
+    left: auto;
+    max-width: calc(100vw - 24px);
+    z-index: 200;
+  }
+  :root #root .app.shadcn-studio .panel-title button {
+    min-height: 34px;
+    padding: 0 12px;
+  }
+  :root #root .app.shadcn-studio .canvas-wrap > .material-size-badge {
+    top: 8px;
+    left: 10px;
+    max-width: calc(100% - 20px);
+    padding: 4px 10px;
+    font-size: 11px;
+  }
+  :root #root .app.shadcn-studio .canvas-wrap > .canvas-tools {
+    top: 44px;
+    left: 10px;
+    right: 10px;
+    justify-content: flex-end;
+    flex-wrap: nowrap;
+    max-width: calc(100% - 20px);
+    background: var(--cad-elevated);
+  }
+  :root #root .app.shadcn-studio .drawing-panel .empty-project {
+    top: 63%;
+    padding: 16px 18px;
+    width: min(320px, calc(100% - 28px));
+  }
+  :root #root .app.shadcn-studio .drawing-panel .empty-project h2 {
+    font-size: 20px;
+  }
+  :root #root .app.shadcn-studio > .main-workspace > :is(.sidebar, .material-panel) {
+    border-right: 0;
+    border-left: 0;
+    border-top: 1px solid var(--cad-divider);
+  }
+  :root #root .app.shadcn-studio > .statusbar {
+    position: static;
+    bottom: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 12px;
+  }
+  :root #root .app.shadcn-studio .statusbar .metrics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 18px;
+  }
+  :root #root .app.shadcn-studio .statusbar .metrics > span {
+    border-right: 0;
+    padding: 0;
+  }
+  :root #root .app.shadcn-studio .statusbar .export-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    width: 100%;
+  }
+  :root #root .app.shadcn-studio .statusbar .export-actions .download-control {
+    grid-column: 1 / -1;
+  }
+  :root #root .app.shadcn-studio .statusbar .export-actions button {
+    width: 100%;
+    min-width: 0;
+    padding: 0 8px;
+    gap: 6px;
+    font-size: 11.5px;
+    justify-content: center;
+  }
+  :root #root .app.shadcn-studio .statusbar .export-actions :is(.corel-transfer-logo, .rdworks-button-logo) {
+    width: 18px;
+    height: 18px;
+    flex: none;
+  }
+  :root #root .app.shadcn-studio .statusbar .metrics span:nth-child(3) {
+    display: inline-flex;
+    flex-direction: column;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root #root :is(.app.shadcn-studio, .admin-page.shadcn-dashboard) :is(button, input, select, textarea, summary) {
+    transition: none;
+  }
+}
+
+/* =====================================================================
+   Figma / Fusion 360 Structural Layout Polish
+   - Slim 48px unified toolbar header
+   - Clean parts-only left sidebar with compact fixed footer
+   - Horizontal Label <-> Value inspector rows with inline unit tags
+   - Unobtrusive, minimal empty canvas state (no bulky floating slab)
+   ===================================================================== */
+:root #root .app.shadcn-studio > .header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 14px;
+  min-height: 48px;
+}
+
+:root #root .app.shadcn-studio .header .brand-block {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+}
+
+:root #root .app.shadcn-studio .header .serula-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+:root #root .app.shadcn-studio .header .serula-brand img {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+}
+
+:root #root .app.shadcn-studio .header .serula-brand strong {
+  font-size: 13.5px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+:root #root .app.shadcn-studio .header-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: auto;
+  min-width: 0;
+}
+
+:root #root .app.shadcn-studio .header-toolbar > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0 11px;
+  border-radius: 8px;
+  font-size: 12.5px;
+}
+
+:root #root .app.shadcn-studio .header-toolbar > button.tool-shape {
+  background: var(--cad-field);
+  box-shadow: none;
+  color: var(--cad-ink);
+}
+
+:root #root .app.shadcn-studio .header-toolbar > button.tool-shape:hover:not(:disabled) {
+  background: var(--cad-field-hover);
+  box-shadow: none;
+}
+
+:root #root .app.shadcn-studio .header-toolbar > button.tool-icon {
+  width: 32px;
+  min-width: 32px;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--cad-ink-2);
+}
+
+:root #root .app.shadcn-studio .header-toolbar > button.tool-icon:hover:not(:disabled) {
+  background: var(--cad-row-hover);
+  box-shadow: none;
+  color: var(--cad-ink);
+}
+
+:root #root .app.shadcn-studio .header-toolbar > button.tool-icon:disabled {
+  background: transparent;
+  opacity: 0.35;
+  box-shadow: none;
+}
+
+:root #root .app.shadcn-studio .toolbar-sep {
+  display: inline-block;
+  width: 1px;
+  height: 18px;
+  background: var(--cad-divider);
+  margin: 0 2px;
+}
+
+:root #root .app.shadcn-studio .header nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 0;
+}
+
+:root #root .app.shadcn-studio .header nav > button {
+  height: 32px;
+  min-height: 32px;
+  padding: 0 9px;
+  font-size: 12.5px;
+  border-radius: 8px;
+}
+
+:root #root .app.shadcn-studio .header nav > button[aria-label="Serula Nesting Hakkında"],
+:root #root .app.shadcn-studio .header nav > button.hello-button {
+  width: 32px;
+  min-width: 32px;
+  padding: 0;
+}
+
+:root #root .app.shadcn-studio #serula-account-slot :is(.auth-account-menu > summary, .auth-login-header) {
+  height: 32px;
+  min-height: 32px;
+  padding: 0 11px 0 6px;
+  font-size: 12.5px;
+  border-radius: 8px;
+}
+
+/* Clean Left Sidebar: Full-height list + compact bottom controls */
+:root #root .app.shadcn-studio > .main-workspace > .sidebar {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+:root #root .app.shadcn-studio #parts-settings .panel-title {
+  order: 0;
+  flex: none;
+  min-height: 40px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--cad-divider);
+}
+
+:root #root .app.shadcn-studio #parts-settings .parts-list {
+  order: 1;
+}
+
+:root #root .app.shadcn-studio #parts-settings .production-series {
+  order: 2;
+  margin: 0 10px 8px;
+}
+
+:root #root .app.shadcn-studio #parts-settings .sidebar-footer {
+  order: 3;
+}
+
+:root #root .app.shadcn-studio #parts-settings .panel-title h2 {
+  font-size: 12.5px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--cad-ink-2);
+}
+
+:root #root .app.shadcn-studio #parts-settings .panel-title button {
+  width: 24px;
+  min-width: 24px;
+  height: 24px;
+  min-height: 24px;
+  padding: 0;
+  border-radius: 6px;
+  font-weight: 600;
+  font-size: 12px;
+  color: var(--cad-ink-3);
+}
+
+:root #root .app.shadcn-studio #parts-settings .parts-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  overflow-y: auto;
+  padding: 8px;
+}
+
+:root #root .app.shadcn-studio .parts-empty {
+  padding: 28px 14px;
+  text-align: center;
+  color: var(--cad-ink-3);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+:root #root .app.shadcn-studio .parts-empty small {
+  font-size: 11.5px;
+  opacity: 0.85;
+}
+
+:root #root .app.shadcn-studio #parts-settings .part-row {
+  padding: 6px 6px;
+  margin: 1px 0;
+  border-radius: 8px;
+}
+
+:root #root .app.shadcn-studio #parts-settings .part-row svg {
+  width: 26px;
+  height: 26px;
+  flex: none;
+}
+
+:root #root .app.shadcn-studio #parts-settings .part-row > .remove-part {
+  opacity: 0.45;
+}
+
+:root #root .app.shadcn-studio #parts-settings .part-row:hover > .remove-part {
+  opacity: 1;
+}
+
+:root #root .app.shadcn-studio .sidebar-footer {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 10px 12px;
+  border-top: 1px solid var(--cad-divider);
+  background: var(--cad-panel);
+}
+
+:root #root .app.shadcn-studio #parts-settings .production-series {
+  margin: 0 10px 8px;
+  padding: 8px 10px;
+  gap: 4px;
+  border-radius: 9px;
+  background: var(--cad-field);
+  box-shadow: none;
+}
+
+:root #root .app.shadcn-studio #parts-settings .production-series__row label {
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--cad-ink-2);
+}
+
+:root #root .app.shadcn-studio #parts-settings .series-multiplier {
+  background: var(--cad-elevated);
+  border-radius: 6px;
+  padding: 1px 5px;
+  box-shadow: var(--cad-shadow-card);
+}
+
+:root #root .app.shadcn-studio #parts-settings .series-multiplier > input {
+  width: 30px;
+  min-height: 24px;
+  height: 24px;
+  padding: 0;
+  font-size: 12px;
+}
+
+:root #root .app.shadcn-studio #parts-settings .production-series__total {
+  font-size: 11.5px;
+  color: var(--cad-ink-3);
+}
+
+:root #root .app.shadcn-studio #parts-settings .production-series__total strong {
+  color: var(--cad-ink);
+}
+
+:root #root .app.shadcn-studio #parts-settings .part-properties-disclosure {
+  margin: 0;
+  width: 100%;
+  border-radius: 9px;
+  background: var(--cad-field);
+  box-shadow: none;
+}
+
+:root #root .app.shadcn-studio #parts-settings .part-properties-disclosure > summary {
+  padding: 7px 10px;
+  min-height: 32px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cad-ink-2);
+}
+
+:root #root .app.shadcn-studio #parts-settings .clear-all-parts {
+  margin: 0;
+  width: 100%;
+  min-height: 30px;
+  height: 30px;
+  font-size: 12px;
+  border-radius: 8px;
+}
+
+/* Minimal Frosted Empty Canvas State (NO giant heavy slab; keeps text crisp over grid lines) */
+:root #root .app.shadcn-studio .empty-project {
+  background: color-mix(in srgb, var(--cad-sheet) 82%, transparent);
+  backdrop-filter: blur(6px);
+  box-shadow: none;
+  border: 0;
+  border-radius: 16px;
+  width: min(390px, 88%);
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (min-width: 700px) {
+  :root #root .app.shadcn-studio .canvas-wrap > .material-size-badge {
+    top: 28px;
+    left: 28px;
+  }
+  :root #root .app.shadcn-studio .canvas-wrap > .canvas-tools {
+    top: 28px;
+    right: 14px;
+  }
+}
+
+:root #root .app.shadcn-studio .empty-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: var(--cad-elevated);
+  color: var(--cad-ink-3);
+  box-shadow: var(--shadow-card, var(--cad-shadow-card));
+  margin-bottom: 4px;
+}
+
+:root #root .app.shadcn-studio .empty-project h2 {
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: var(--cad-ink);
+}
+
+:root #root .app.shadcn-studio .empty-project p {
+  margin: 0 0 8px;
+  font-size: 12.5px;
+  color: var(--cad-ink-3);
+}
+
+:root #root .app.shadcn-studio .empty-project-actions {
+  gap: 8px;
+}
+
+:root #root .app.shadcn-studio .empty-project-actions > button {
+  min-height: 36px;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 9px;
+}
+
+/* Right Inspector: Crisp Figma / Fusion 360 horizontal Label <-> Value rows */
+:root #root .app.shadcn-studio .material-panel .panel-title {
+  min-height: 40px;
+  padding: 6px 14px;
+  border-bottom: 1px solid var(--cad-divider);
+}
+
+:root #root .app.shadcn-studio .material-panel .panel-title h2 {
+  font-size: 12.5px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--cad-ink-2);
+}
+
+:root #root .app.shadcn-studio .material-panel .settings {
+  padding: 12px 14px;
+  gap: 10px;
+}
+
+:root #root .app.shadcn-studio .material-panel .material-rotation {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--cad-divider);
+}
+
+:root #root .app.shadcn-studio .material-panel .rotation-choice > span {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--cad-ink-2);
+  margin-bottom: 6px;
+}
+
+:root #root .app.shadcn-studio .material-panel label.inspector-row {
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+}
+
+:root #root .app.shadcn-studio .material-panel label.inspector-row > span {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--cad-ink-2);
+  text-align: left;
+  white-space: nowrap;
+}
+
+:root #root .app.shadcn-studio .material-panel label.inspector-row :is(select, input) {
+  height: 32px;
+  min-height: 32px;
+  font-size: 12.5px;
+  padding: 0 9px;
+  border-radius: 8px;
+}
+
+:root #root .app.shadcn-studio .field-with-unit {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+}
+
+:root #root .app.shadcn-studio .field-with-unit > input {
+  width: 100%;
+  padding-right: 34px !important;
+}
+
+:root #root .app.shadcn-studio .field-with-unit > .unit-suffix {
+  position: absolute;
+  right: 9px;
+  pointer-events: none;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--cad-ink-3);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+:root #root .app.shadcn-studio .material-panel .solver-options {
+  margin-top: 4px;
+  background: var(--cad-field);
+  box-shadow: none;
+  border-radius: 9px;
+}
+
+:root #root .app.shadcn-studio .material-panel .solver-options > summary {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cad-ink-2);
+  min-height: 34px;
+  padding: 7px 10px;
+}
+
+:root #root .app.shadcn-studio .material-panel .solver-options[open] {
+  padding: 0 10px 10px;
+}
+
+:root #root .app.shadcn-studio .material-panel .solver-options[open] > summary {
+  margin: 0 -10px 8px;
+  padding: 7px 10px;
+}
+
+:root #root .app.shadcn-studio .material-panel .solver-options small {
+  display: block;
+  font-size: 11px;
+  color: var(--cad-ink-3);
+  margin: 2px 0 8px;
+}
+
+@media (min-width: 1100px) {
+  :root #root .app.shadcn-studio > .header {
+    height: 48px;
+    min-height: 48px;
+  }
+  :root #root .app.shadcn-studio > .main-workspace {
+    grid-template-columns: 244px minmax(0, 1fr) 280px;
+  }
+  :root #root .app.shadcn-studio > .statusbar {
+    min-height: 52px;
+    padding: 6px 14px;
+  }
+  :root #root .app.shadcn-studio .run-controls {
+    width: auto;
+    padding: 0;
+  }
+  :root #root .app.shadcn-studio .run-controls .run-button {
+    height: 36px;
+    min-height: 36px;
+    padding: 0 18px;
+    border-radius: 9px;
+    font-size: 12.5px;
+  }
+  :root #root .app.shadcn-studio .statusbar .export-actions .download-button {
+    height: 34px;
+    min-height: 34px;
+    padding: 0 12px;
+    border-radius: 8px;
+    font-size: 12.5px;
+  }
+}
+
+/* Mobile adjustments for the new header toolbar */
+@media (max-width: 699px) {
+  :root #root .app.shadcn-studio > .header {
+    height: auto;
+    padding: 8px 10px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  :root #root .app.shadcn-studio .header-toolbar {
+    order: 3;
+    width: 100%;
+    margin-right: 0;
+    overflow-x: auto;
+    padding-bottom: 2px;
+  }
+  :root #root .app.shadcn-studio .header-toolbar > button {
+    flex: 0 0 auto;
+    height: 36px;
+    min-height: 36px;
+  }
+  :root #root .app.shadcn-studio .header nav {
+    width: auto;
+    margin-left: auto;
+    gap: 4px;
+  }
+  :root #root .app.shadcn-studio .header nav > button {
+    padding: 0 8px;
+    font-size: 12px;
+  }
+  :root #root .app.shadcn-studio .canvas-wrap > .material-size-badge {
+    top: 26px;
+    left: 26px;
+    max-width: calc(100% - 36px);
+  }
+  :root #root .app.shadcn-studio .canvas-wrap > .canvas-tools {
+    top: 62px;
+    left: 26px;
+    right: 10px;
+    max-width: calc(100% - 36px);
+  }
+  :root #root .app.shadcn-studio .drawing-panel .empty-project {
+    top: 65%;
+    padding: 14px 16px;
+    width: min(300px, calc(100% - 44px));
+  }
+  :root #root .app.shadcn-studio .sidebar-footer {
+    padding: 10px;
+  }
+}

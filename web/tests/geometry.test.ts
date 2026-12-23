@@ -37,7 +37,7 @@ describe('independent layout validation',()=>{
     expect(svg).toContain('viewBox="-0.1 -0.1 2.2 2.2"');
     expect(svg).toContain('Plate &lt;script&gt; &amp; &quot;test&quot;');
     expect(svg).toContain('25.00% used');
-    expect(svg).toContain('fill="#fb923c"');
+    expect(svg).toContain('fill="#e06d3b"');
     const imported=importSVG(svg,'layout.svg',{scale:1,tolerance:.01});
     expect(imported.issues??[]).toEqual([]);
     expect(imported.document.parts).toHaveLength(1);
