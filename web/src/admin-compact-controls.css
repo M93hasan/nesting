@@ -1,9 +1,69 @@
 /*
- * Compact only the admin dashboard controls.
- * The older admin-buttons.css migration in layout.css forces all buttons to
- * 44px tall with 14px horizontal padding. Override that rule here without
- * touching the CAD workspace, login/OTP cards or admin event handlers.
+ * Scoped Serula Admin Dashboard stylesheet.
+ * Overrides legacy admin-buttons/slate-ambience conflicts for light mode, dark mode
+ * and mobile viewports without touching the CAD workspace or login/OTP screens.
  */
+
+/* --- Surfaces, topbar contrast and theme tokens --- */
+:root #root .admin-page.shadcn-dashboard .admin-topbar{
+  height:auto;
+  min-height:58px;
+  padding:8px 20px;
+  gap:14px;
+  flex-wrap:wrap;
+  background:var(--zz-toolbar);
+  color:var(--zz-text);
+  border:0;
+  border-bottom:1px solid var(--zz-line);
+  box-shadow:none;
+}
+:root #root .admin-page.shadcn-dashboard .admin-brand strong,
+:root #root .admin-page.shadcn-dashboard .sd-breadcrumb strong{
+  color:var(--zz-text);
+}
+:root #root .admin-page.shadcn-dashboard .admin-brand span,
+:root #root .admin-page.shadcn-dashboard .sd-breadcrumb{
+  color:var(--zz-muted);
+}
+:root #root .admin-page.shadcn-dashboard .admin-version,
+:root #root .admin-page.shadcn-dashboard .admin-badge{
+  background:var(--zz-header);
+  color:var(--zz-muted);
+  border:1px solid var(--zz-line);
+  border-radius:6px;
+  font-size:12px;
+  font-weight:600;
+  white-space:nowrap;
+}
+:root #root .admin-page.shadcn-dashboard .admin-badge.muted{
+  opacity:.85;
+}
+:root #root .admin-page.shadcn-dashboard .admin-workspace-link{
+  background:var(--zz-accent);
+  border-color:var(--zz-accent);
+  color:#fff;
+  border-radius:6px;
+  font-weight:600;
+}
+:root #root .admin-page.shadcn-dashboard .admin-workspace-link:hover{
+  filter:brightness(.92);
+  background:var(--zz-accent);
+  color:#fff;
+}
+:root #root .admin-page.shadcn-dashboard .admin-top-actions{
+  gap:6px;
+  flex-wrap:wrap;
+  align-items:center;
+}
+:root #root .admin-page.shadcn-dashboard .admin-logout-button{
+  color:var(--zz-danger-text)!important;
+  border-color:var(--zz-control-line)!important;
+}
+:root #root .admin-page.shadcn-dashboard .admin-logout-button:hover:enabled{
+  border-color:var(--zz-error)!important;
+}
+
+/* --- Compact buttons and consistent light/dark button surfaces --- */
 :root #root .admin-page.shadcn-dashboard :is(button,a.admin-workspace-link){
   box-sizing:border-box;
   min-height:34px!important;
@@ -12,27 +72,522 @@
   line-height:1.3;
   transform:none!important;
 }
+:root #root .admin-page.shadcn-dashboard button:not(.active):not(.primary):not(.danger-button):not(.corel-transfer-toggle):not(.sd-nav-button){
+  background:var(--zz-control);
+  border:1px solid var(--zz-control-line);
+  color:var(--zz-text);
+  box-shadow:none;
+}
+:root #root .admin-page.shadcn-dashboard button:not(.active):not(.primary):not(.danger-button):not(.corel-transfer-toggle):not(.sd-nav-button):hover:enabled{
+  background:var(--zz-hover);
+  color:var(--zz-text);
+}
+:root #root .admin-page.shadcn-dashboard button.primary{
+  background:var(--zz-accent)!important;
+  border:1px solid var(--zz-accent)!important;
+  color:#fff!important;
+  font-weight:600;
+}
+:root #root .admin-page.shadcn-dashboard button.danger-button{
+  background:var(--zz-control);
+  border:1px solid var(--zz-error);
+  color:var(--zz-danger-text);
+}
+:root #root .admin-page.shadcn-dashboard button.danger-button:hover:enabled{
+  background:rgb(220 38 38 / 10%);
+}
+:root #root .admin-page.shadcn-dashboard a.admin-workspace-link{
+  min-height:34px!important;
+  padding:6px 9px!important;
+}
+
+/* --- Sidebar and navigation --- */
+:root #root .admin-page.shadcn-dashboard:not(.admin-mobile-page) .admin-sidebar{
+  background:var(--zz-dock);
+  border-right:1px solid var(--zz-line);
+  color:var(--zz-text);
+  top:58px;
+}
+@media (max-width:1000px){
+  :root #root .admin-page.shadcn-dashboard:not(.admin-mobile-page) .admin-sidebar{
+    position:static;
+    top:auto;
+    border-right:0;
+    border-bottom:1px solid var(--zz-line);
+  }
+}
+:root #root .admin-page.shadcn-dashboard .sd-sidebar-caption{
+  color:var(--zz-muted);
+}
+:root #root .admin-page.shadcn-dashboard .admin-sidebar nav{
+  gap:3px;
+}
 :root #root .admin-page.shadcn-dashboard .admin-sidebar nav button{
   min-height:36px!important;
-  gap:7px;
+  gap:8px;
   padding:5px 9px!important;
   font-size:12px;
+  justify-content:flex-start;
+  text-align:left;
+  border:1px solid transparent;
+  border-radius:7px;
+  box-shadow:none;
+}
+:root #root .admin-page.shadcn-dashboard .admin-sidebar nav button:not([aria-current="page"]){
+  background:transparent;
+  color:var(--zz-text);
+  font-weight:500;
+}
+:root #root .admin-page.shadcn-dashboard .admin-sidebar nav button:not([aria-current="page"]):hover{
+  background:var(--zz-selected);
+  color:var(--zz-text);
+}
+:root #root .admin-page.shadcn-dashboard .admin-sidebar nav button[aria-current="page"]{
+  background:var(--zz-accent);
+  border-color:var(--zz-accent);
+  color:#fff;
+  font-weight:600;
+  box-shadow:none;
+}
+:root #root .admin-page.shadcn-dashboard .admin-sidebar nav button[aria-current="page"]:hover{
+  background:var(--zz-accent);
+  color:#fff;
+  filter:brightness(.94);
 }
 :root #root .admin-page.shadcn-dashboard .admin-sidebar nav button>.sd-nav-icon{
   flex:0 0 22px;
   width:22px;
   height:22px;
+  text-align:center;
 }
-/* The legacy sidebar sets height:32px on every child span, including labels. */
 :root #root .admin-page.shadcn-dashboard .admin-sidebar nav button>.sd-nav-label{
+  display:block;
+  flex:1;
   width:auto;
   height:auto;
   min-height:0;
   line-height:1.3;
+  text-align:left!important;
 }
-:root #root .admin-page.shadcn-dashboard .admin-sidebar nav{
-  gap:3px;
+:root #root .admin-page.shadcn-dashboard .sd-nav-badge{
+  flex:none;
+  width:auto!important;
+  min-width:19px;
+  height:19px;
+  padding:0 6px;
+  border-radius:999px;
+  background:#dc2626;
+  color:#fff;
+  font-size:11px;
+  font-weight:700;
+  display:inline-grid;
+  place-items:center;
 }
+:root #root .admin-page.shadcn-dashboard .admin-sidebar nav button[aria-current="page"]>.sd-nav-badge{
+  background:#fff;
+  color:var(--zz-accent);
+}
+:root #root .admin-page.shadcn-dashboard .admin-security-note{
+  background:var(--zz-window);
+  border:1px solid var(--zz-line);
+  border-radius:9px;
+  color:var(--zz-text);
+}
+:root #root .admin-page.shadcn-dashboard .admin-security-note small{
+  color:var(--zz-muted);
+}
+
+/* --- Cards, headings, metrics and status pills --- */
+:root #root .admin-page.shadcn-dashboard :is(.admin-card,.admin-metric,.admin-selected-user,.admin-support-box,.admin-screen-view){
+  background:var(--zz-window);
+  border:1px solid var(--zz-line);
+  border-radius:10px;
+  color:var(--zz-text);
+  box-shadow:0 1px 2px rgb(0 0 0 / 4%);
+}
+:root #root .admin-page.shadcn-dashboard .admin-card-head{
+  background:transparent;
+  padding:0 0 12px;
+  margin-bottom:14px;
+  border-bottom:1px solid var(--zz-line);
+  align-items:center;
+  color:var(--zz-text);
+}
+:root #root .admin-page.shadcn-dashboard .admin-card-head h2{
+  font-size:17px;
+  color:var(--zz-text);
+}
+:root #root .admin-page.shadcn-dashboard .admin-card-head p{
+  color:var(--zz-muted);
+  margin:2px 0 0;
+}
+:root #root .admin-page.shadcn-dashboard .admin-heading h1{
+  font-size:clamp(22px,1.9vw,28px);
+  color:var(--zz-text);
+}
+:root #root .admin-page.shadcn-dashboard .admin-heading-copy>p,
+:root #root .admin-page.shadcn-dashboard .admin-heading small{
+  color:var(--zz-muted);
+}
+:root #root .admin-page.shadcn-dashboard .admin-metric strong{
+  font-size:clamp(23px,1.8vw,27px);
+  color:var(--zz-text);
+}
+:root #root .admin-page.shadcn-dashboard .admin-metric>span:not(.admin-metric-icon),
+:root #root .admin-page.shadcn-dashboard .admin-metric small{
+  color:var(--zz-muted);
+}
+:root #root .admin-page.shadcn-dashboard .admin-metric-icon{
+  background:var(--zz-dock);
+  border:1px solid var(--zz-line);
+  color:var(--zz-muted);
+}
+:root #root .admin-page.shadcn-dashboard .admin-connection{
+  background:var(--zz-window);
+  border:1px solid var(--zz-line);
+  color:var(--zz-text);
+}
+:root #root .admin-page.shadcn-dashboard .admin-connection[data-status="error"]{
+  border-color:var(--zz-error);
+  background:rgb(220 38 38 / 10%);
+  color:var(--zz-danger-text);
+}
+:root #root .admin-page.shadcn-dashboard .admin-status-list>div{
+  border-top:1px solid var(--zz-line);
+}
+:root #root .admin-page.shadcn-dashboard .admin-status-list>div:first-child{
+  border-top:0;
+}
+:root #root .admin-page.shadcn-dashboard .admin-status-list dt{
+  color:var(--zz-muted);
+}
+:root #root .admin-page.shadcn-dashboard .admin-status-list dd{
+  color:var(--zz-text);
+  font-weight:500;
+}
+:root #root .admin-page.shadcn-dashboard .status-ok{
+  color:#15803d!important;
+  font-weight:600;
+}
+:root[data-serula-theme=dark] #root .admin-page.shadcn-dashboard .status-ok{
+  color:#4ade80!important;
+}
+:root #root .admin-page.shadcn-dashboard .status-error{
+  color:var(--zz-danger-text)!important;
+  font-weight:600;
+}
+:root #root .admin-page.shadcn-dashboard .admin-quick-links{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  margin-top:14px;
+  padding-top:12px;
+  border-top:1px solid var(--zz-line);
+}
+
+/* --- Activity list and chart dark/light compatibility --- */
+:root #root .admin-page.shadcn-dashboard .sd-activity-list li{
+  border-top-color:var(--zz-line);
+}
+:root #root .admin-page.shadcn-dashboard .sd-activity-list strong{
+  color:var(--zz-text);
+}
+:root #root .admin-page.shadcn-dashboard .sd-activity-list small,
+:root #root .admin-page.shadcn-dashboard .sd-activity-list time{
+  color:var(--zz-muted);
+}
+:root[data-serula-theme=dark] #root .admin-page.shadcn-dashboard .sd-activity-marker{
+  box-shadow:0 0 0 4px rgb(22 163 74 / 20%);
+}
+:root[data-serula-theme=dark] #root .admin-page.shadcn-dashboard .sd-activity-marker.is-error{
+  box-shadow:0 0 0 4px rgb(220 38 38 / 22%);
+}
+:root #root .admin-page.shadcn-dashboard .sd-chart-total,
+:root #root .admin-page.shadcn-dashboard .sd-user-online,
+:root #root .admin-page.shadcn-dashboard .admin-pill-stat,
+:root #root .admin-page.shadcn-dashboard .admin-online-count{
+  background:var(--zz-dock);
+  border:1px solid var(--zz-line);
+  border-radius:999px;
+  color:var(--zz-text);
+  font-size:12px;
+  padding:4px 10px;
+}
+:root #root .admin-page.shadcn-dashboard .admin-pill-stat.is-danger{
+  border-color:var(--zz-error);
+  background:rgb(220 38 38 / 10%);
+  color:var(--zz-danger-text);
+}
+:root #root .admin-page.shadcn-dashboard .sd-chart-empty{
+  background:var(--zz-dock);
+  border:1px dashed var(--zz-line);
+  color:var(--zz-muted);
+}
+:root #root .admin-page.shadcn-dashboard .sd-chart-empty strong{
+  color:var(--zz-text);
+}
+:root #root .admin-page.shadcn-dashboard .sd-chart-track{
+  background:var(--zz-dock);
+  border-bottom:1px solid var(--zz-line);
+  border-radius:6px 6px 0 0;
+}
+:root #root .admin-page.shadcn-dashboard .sd-chart-count,
+:root #root .admin-page.shadcn-dashboard .sd-chart-day small{
+  color:var(--zz-muted);
+}
+:root #root .admin-page.shadcn-dashboard .sd-attribution{
+  border-top-color:var(--zz-line);
+  color:var(--zz-muted);
+}
+:root #root .admin-page.shadcn-dashboard .sd-attribution a{
+  color:var(--zz-muted);
+}
+:root #root .admin-page.shadcn-dashboard .sd-attribution a:hover{
+  color:var(--zz-text);
+}
+
+/* --- Search fields: eliminate double-bordered input inside .sd-search-field --- */
+:root #root .admin-page.shadcn-dashboard .sd-search-field{
+  background:var(--zz-field);
+  border:1px solid var(--zz-control-line);
+  border-radius:7px;
+  color:var(--zz-muted);
+  min-height:38px;
+  padding:0 10px;
+}
+:root #root .admin-page.shadcn-dashboard .sd-search-field:focus-within{
+  outline:2px solid var(--zz-accent);
+  outline-offset:1px;
+  border-color:var(--zz-accent);
+}
+:root #root .admin-page.shadcn-dashboard .sd-search-field input{
+  flex:1;
+  min-width:0;
+  width:100%;
+  min-height:34px!important;
+  padding:5px 0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  color:var(--zz-text);
+  outline:none!important;
+  box-shadow:none!important;
+  font-size:12.5px;
+}
+:root #root .admin-page.shadcn-dashboard .sd-select-field{
+  color:var(--zz-muted);
+}
+:root #root .admin-page.shadcn-dashboard .sd-select-field select{
+  min-height:38px;
+  padding:6px 9px;
+}
+
+/* --- Feedback banners (dismissible, light & dark safe) --- */
+:root #root .admin-page.shadcn-dashboard .admin-feedback-banner{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  margin:0 0 12px;
+  padding:9px 12px;
+  border-radius:8px;
+  font-size:12.5px;
+}
+:root #root .admin-page.shadcn-dashboard .admin-notice{
+  border:1px solid #86efac;
+  background:#f0fdf4;
+  color:#166534;
+}
+:root[data-serula-theme=dark] #root .admin-page.shadcn-dashboard .admin-notice{
+  border-color:#166534;
+  background:rgb(22 163 74 / 15%);
+  color:#86efac;
+}
+:root #root .admin-page.shadcn-dashboard .field-error.admin-feedback-banner{
+  border:1px solid #fca5a5;
+  background:#fef2f2;
+  color:#991b1b;
+}
+:root[data-serula-theme=dark] #root .admin-page.shadcn-dashboard .field-error.admin-feedback-banner{
+  border-color:#991b1b;
+  background:rgb(220 38 38 / 16%);
+  color:#fca5a5;
+}
+:root #root .admin-page.shadcn-dashboard .admin-dismiss-btn{
+  flex:none;
+  min-height:24px!important;
+  min-width:24px;
+  padding:0 6px!important;
+  border:0!important;
+  background:transparent!important;
+  color:inherit!important;
+  font-size:16px;
+  line-height:1;
+  opacity:.75;
+}
+:root #root .admin-page.shadcn-dashboard .admin-dismiss-btn:hover{
+  opacity:1;
+}
+
+/* --- Quick filter chips and user summary --- */
+:root #root .admin-page.shadcn-dashboard .admin-quick-filters{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  margin:0 0 10px;
+}
+:root #root .admin-page.shadcn-dashboard .admin-quick-filters>button{
+  min-height:28px!important;
+  padding:4px 10px!important;
+  border-radius:999px;
+  font-size:11.5px;
+  font-weight:500;
+}
+:root #root .admin-page.shadcn-dashboard .admin-quick-filters>button[aria-pressed="true"]{
+  background:var(--zz-accent)!important;
+  border-color:var(--zz-accent)!important;
+  color:#fff!important;
+}
+:root #root .admin-page.shadcn-dashboard .sd-user-summary{
+  color:var(--zz-muted);
+}
+:root #root .admin-page.shadcn-dashboard .sd-user-summary strong{
+  color:var(--zz-text);
+}
+:root #root .admin-page.shadcn-dashboard .sd-user-summary>button{
+  min-height:28px!important;
+  padding:4px 9px!important;
+}
+
+/* --- Aligned tables (Users and History) --- */
+:root #root .admin-page.shadcn-dashboard .admin-table{
+  border:1px solid var(--zz-line);
+  border-radius:9px;
+  overflow:hidden;
+  background:var(--zz-window);
+}
+:root #root .admin-page.shadcn-dashboard .admin-table-head{
+  background:var(--zz-header);
+  color:var(--zz-muted);
+  border-bottom:1px solid var(--zz-line);
+  font-size:12px;
+  font-weight:600;
+}
+:root #root .admin-page.shadcn-dashboard .admin-users-table .admin-table-head,
+:root #root .admin-page.shadcn-dashboard .admin-users-table .admin-user-row{
+  grid-template-columns:2fr 1fr 1.25fr 1.3fr 1.25fr;
+  gap:14px;
+  padding:12px 14px;
+}
+:root #root .admin-page.shadcn-dashboard .admin-history-table .admin-table-head,
+:root #root .admin-page.shadcn-dashboard .admin-history-table .admin-user-row{
+  grid-template-columns:1.35fr 1.6fr 1.4fr 1.2fr 0.6fr;
+  gap:14px;
+  padding:11px 14px;
+}
+:root #root .admin-page.shadcn-dashboard .admin-user-row{
+  border-top:1px solid var(--zz-line);
+  background:var(--zz-window);
+  color:var(--zz-text);
+}
+:root #root .admin-page.shadcn-dashboard .admin-user-row:nth-child(odd){
+  background:var(--zz-dock);
+}
+:root #root .admin-page.shadcn-dashboard .admin-user-row:hover{
+  background:var(--zz-hover);
+}
+:root #root .admin-page.shadcn-dashboard .admin-user-row small{
+  color:var(--zz-muted);
+}
+:root #root .admin-page.shadcn-dashboard .sd-user-status-online{
+  border-color:#86efac;
+  background:#f0fdf4;
+  color:#166534;
+}
+:root[data-serula-theme=dark] #root .admin-page.shadcn-dashboard .sd-user-status-online{
+  border-color:#166534;
+  background:rgb(22 163 74 / 18%);
+  color:#86efac;
+}
+:root #root .admin-page.shadcn-dashboard .sd-user-status-offline{
+  border-color:var(--zz-line);
+  background:var(--zz-header);
+  color:var(--zz-muted);
+}
+:root #root .admin-page.shadcn-dashboard .admin-license-expired,
+:root #root .admin-page.shadcn-dashboard .admin-unverified-label{
+  color:var(--zz-danger-text);
+}
+:root #root .admin-page.shadcn-dashboard .admin-credit-badge{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  justify-self:start;
+  min-width:28px;
+  padding:2px 8px;
+  border-radius:999px;
+  border:1px solid var(--zz-line);
+  background:var(--zz-header);
+  color:var(--zz-text);
+  font-weight:600;
+  font-size:12px;
+}
+:root #root .admin-page.shadcn-dashboard .admin-credit-badge.is-free{
+  color:var(--zz-muted);
+}
+
+/* --- Visible, accessible Kotasiz/Sinirsiz toggle switch --- */
+:root #root .admin-page.shadcn-dashboard .switch{
+  --button-width:44px;
+  --button-height:24px;
+  --circle-diameter:18px;
+  --circle-offset:3px;
+}
+:root #root .admin-page.shadcn-dashboard .switch .slider{
+  border-radius:999px;
+  background:var(--zz-segment);
+  border:1px solid var(--zz-control-line);
+  transition:background-color 140ms ease,border-color 140ms ease;
+}
+:root #root .admin-page.shadcn-dashboard .switch .slider::before{
+  content:"";
+  border-radius:50%;
+  background:#fff;
+  box-shadow:0 1px 3px rgb(0 0 0 / 28%);
+  transition:left 140ms ease;
+}
+:root #root .admin-page.shadcn-dashboard .switch input:checked + .slider{
+  background:var(--zz-accent);
+  border-color:var(--zz-accent);
+}
+:root #root .admin-page.shadcn-dashboard .switch input:focus-visible + .slider{
+  outline:2px solid var(--zz-accent);
+  outline-offset:2px;
+}
+:root #root .admin-page.shadcn-dashboard .switch .icon-on,
+:root #root .admin-page.shadcn-dashboard .switch .icon-off{
+  font-size:10px;
+  font-weight:700;
+  line-height:1;
+}
+:root #root .admin-page.shadcn-dashboard .switch .icon-on{
+  left:7px;
+  color:#fff;
+  opacity:0;
+}
+:root #root .admin-page.shadcn-dashboard .switch .icon-off{
+  right:7px;
+  color:var(--zz-muted);
+  opacity:1;
+}
+:root #root .admin-page.shadcn-dashboard .switch input:checked + .slider .icon-on{
+  opacity:1;
+}
+:root #root .admin-page.shadcn-dashboard .switch input:checked + .slider .icon-off{
+  opacity:0;
+}
+
+/* --- Compact user action buttons and license controls --- */
 :root #root .admin-page.shadcn-dashboard .admin-user-actions{
   gap:5px!important;
   align-items:start;
@@ -61,7 +616,23 @@
   padding:5px 7px;
   font-size:12px;
 }
+
+/* --- Save rows, user settings, roles and support boxes --- */
+:root #root .admin-page.shadcn-dashboard .admin-settings-grid{
+  background:var(--zz-dock);
+  border:1px solid var(--zz-line);
+  border-radius:10px;
+}
+:root #root .admin-page.shadcn-dashboard .admin-settings-grid>label{
+  color:var(--zz-text);
+}
 :root #root .admin-page.shadcn-dashboard .admin-save-row{
+  gap:8px;
+  border-top-color:var(--zz-line);
+}
+:root #root .admin-page.shadcn-dashboard .admin-save-buttons{
+  display:flex;
+  flex-wrap:wrap;
   gap:8px;
 }
 :root #root .admin-page.shadcn-dashboard .admin-save-row button{
@@ -75,36 +646,380 @@
   justify-content:flex-end;
   flex-wrap:wrap;
 }
-:root #root .admin-page.shadcn-dashboard .sd-user-summary>button{
-  min-height:28px!important;
-  padding:4px 8px!important;
+:root #root .admin-page.shadcn-dashboard .admin-selected-user{
+  background:var(--zz-dock);
+  border-color:var(--zz-line);
+  justify-content:space-between;
+  align-items:center;
+}
+:root #root .admin-page.shadcn-dashboard .admin-selected-user-info{
+  display:grid;
+  gap:3px;
+}
+:root #root .admin-page.shadcn-dashboard .admin-selected-user-meta{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px 12px;
+  font-size:12px;
+  color:var(--zz-muted);
+}
+:root #root .admin-page.shadcn-dashboard .admin-selected-user-actions{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+}
+:root #root .admin-page.shadcn-dashboard .admin-support-actions{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+}
+:root #root .admin-page.shadcn-dashboard .admin-support-box button{
+  width:auto;
+}
+:root #root .admin-page.shadcn-dashboard .admin-permission-summary{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:10px;
+  margin-bottom:14px;
+}
+:root #root .admin-page.shadcn-dashboard .admin-permission-summary>div{
+  padding:12px;
+  border:1px solid var(--zz-line);
+  border-radius:8px;
+  background:var(--zz-dock);
+  display:grid;
+  gap:4px;
+}
+:root #root .admin-page.shadcn-dashboard .admin-permission-summary span{
+  font-size:12px;
+  color:var(--zz-muted);
+}
+:root #root .admin-page.shadcn-dashboard .admin-permission-summary strong{
+  font-size:18px;
+  color:var(--zz-text);
+}
+:root #root .admin-page.shadcn-dashboard .admin-role-list h3{
+  font-size:13px;
+  margin:0 0 8px;
+  color:var(--zz-muted);
+}
+:root #root .admin-page.shadcn-dashboard .admin-role-list ul{
+  list-style:none;
+  padding:0;
+  margin:0;
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+}
+:root #root .admin-page.shadcn-dashboard .admin-role-list li{
+  display:grid;
+  gap:2px;
+  padding:8px 12px;
+  border:1px solid var(--zz-line);
+  border-radius:8px;
+  background:var(--zz-dock);
+}
+
+/* --- Live Support Chat (bubbles, dividers, unread pill, composer) --- */
+:root #root .admin-page.shadcn-dashboard .admin-chat-layout{
+  border:1px solid var(--zz-line);
+  border-radius:10px;
+  background:var(--zz-window);
+}
+:root #root .admin-page.shadcn-dashboard .admin-conversation-list{
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  border-right:1px solid var(--zz-line);
+  background:var(--zz-dock);
+}
+:root #root .admin-page.shadcn-dashboard .admin-conversation-head{
+  flex:none;
+  border-bottom:1px solid var(--zz-line);
+  background:var(--zz-header);
+}
+:root #root .admin-page.shadcn-dashboard .admin-conversation-tools{
+  display:flex;
+  align-items:center;
+  gap:5px;
+}
+:root #root .admin-page.shadcn-dashboard .admin-conversation-tools button[aria-pressed="true"]{
+  background:var(--zz-accent)!important;
+  border-color:var(--zz-accent)!important;
+  color:#fff!important;
+}
+:root #root .admin-page.shadcn-dashboard .admin-conversation-search{
+  flex:none;
+  padding:8px 10px;
+  border-bottom:1px solid var(--zz-line);
+  background:var(--zz-dock);
+}
+:root #root .admin-page.shadcn-dashboard .admin-conversation-search input{
+  width:100%;
+  min-height:32px;
+  padding:4px 8px;
+  font-size:12px;
+}
+:root #root .admin-page.shadcn-dashboard .admin-conversation-list>button{
+  flex:none;
+  border:0!important;
+  border-bottom:1px solid var(--zz-line)!important;
+  border-radius:0!important;
+  background:transparent!important;
+  color:var(--zz-text)!important;
+}
+:root #root .admin-page.shadcn-dashboard .admin-conversation-list>button:hover{
+  background:var(--zz-hover)!important;
+}
+:root #root .admin-page.shadcn-dashboard .admin-conversation-list>button.active{
+  background:var(--zz-selected)!important;
+  box-shadow:inset 3px 0 0 var(--zz-accent);
+}
+:root #root .admin-page.shadcn-dashboard .admin-conversation-name b{
+  border-radius:999px;
+  background:var(--zz-accent);
+  color:#fff;
+  font-size:11px;
+  font-weight:700;
+}
+:root #root .admin-page.shadcn-dashboard .admin-chat-user{
+  border-bottom:1px solid var(--zz-line);
+  background:var(--zz-header);
+}
+:root #root .admin-page.shadcn-dashboard .admin-chat-user-actions{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  flex-wrap:wrap;
+}
+:root #root .admin-page.shadcn-dashboard .admin-chat-messages{
+  background:var(--zz-window);
+}
+:root #root .admin-page.shadcn-dashboard .admin-chat-message{
+  border-radius:12px;
+  border:1px solid var(--zz-line);
+}
+:root #root .admin-page.shadcn-dashboard .admin-chat-message.from-user{
+  background:var(--zz-dock);
+  color:var(--zz-text);
+  border-bottom-left-radius:4px;
+}
+:root #root .admin-page.shadcn-dashboard .admin-chat-message.from-admin{
+  background:var(--zz-accent);
+  border-color:var(--zz-accent);
+  color:#fff;
+  border-bottom-right-radius:4px;
+}
+:root #root .admin-page.shadcn-dashboard .admin-chat-message span,
+:root #root .admin-page.shadcn-dashboard .admin-chat-message time{
+  font-size:11px;
+  opacity:.78;
+}
+:root #root .admin-page.shadcn-dashboard .admin-chat-compose{
+  border-top:1px solid var(--zz-line);
+  background:var(--zz-dock);
+  align-items:end;
+}
+:root #root .admin-page.shadcn-dashboard .admin-chat-input-wrap{
+  display:grid;
+  gap:4px;
+  min-width:0;
+}
+:root #root .admin-page.shadcn-dashboard .admin-chat-compose textarea{
+  width:100%;
+  min-height:76px;
+  resize:vertical;
+}
+:root #root .admin-page.shadcn-dashboard .admin-chat-counter{
+  text-align:right;
+  color:var(--zz-muted);
+  font-size:11px;
 }
 :root #root .admin-page.shadcn-dashboard .admin-chat-compose button{
   min-width:0;
   width:max-content;
   justify-self:end;
 }
-:root #root .admin-page.shadcn-dashboard .admin-support-box button{
-  width:auto;
+
+/* --- System Logs --- */
+:root #root .admin-page.shadcn-dashboard .admin-log-window{
+  border:1px solid var(--zz-line);
+  border-radius:9px;
+  padding:0 14px;
+  background:var(--zz-window);
+  gap:0;
 }
-:root #root .admin-page.shadcn-dashboard .admin-top-actions{
-  gap:6px;
+:root #root .admin-page.shadcn-dashboard .admin-log-row{
+  grid-template-columns:155px 200px minmax(0,1fr) auto;
+  border-top:1px solid var(--zz-line);
+  padding:11px 0;
 }
-:root #root .admin-page.shadcn-dashboard a.admin-workspace-link{
-  min-height:34px!important;
-  padding:6px 9px!important;
+:root #root .admin-page.shadcn-dashboard .admin-log-row:first-child{
+  border-top:0;
+}
+:root #root .admin-page.shadcn-dashboard .admin-log-row time,
+:root #root .admin-page.shadcn-dashboard .admin-log-row small{
+  color:var(--zz-muted);
+}
+:root #root .admin-page.shadcn-dashboard .admin-log-badge{
+  display:inline-flex;
+  align-items:center;
+  padding:2px 9px;
+  border-radius:999px;
+  font-size:11px;
+  font-weight:600;
+  white-space:nowrap;
+}
+:root #root .admin-page.shadcn-dashboard .admin-log-badge.is-success{
+  border:1px solid #86efac;
+  background:#f0fdf4;
+  color:#166534;
+}
+:root[data-serula-theme=dark] #root .admin-page.shadcn-dashboard .admin-log-badge.is-success{
+  border-color:#166534;
+  background:rgb(22 163 74 / 18%);
+  color:#86efac;
+}
+:root #root .admin-page.shadcn-dashboard .admin-log-badge.is-error{
+  border:1px solid #fca5a5;
+  background:#fef2f2;
+  color:#991b1b;
+}
+:root[data-serula-theme=dark] #root .admin-page.shadcn-dashboard .admin-log-badge.is-error{
+  border-color:#991b1b;
+  background:rgb(220 38 38 / 18%);
+  color:#fca5a5;
 }
 
+/* --- Native confirmation modal dialog --- */
+:root #root .admin-page.shadcn-dashboard dialog.admin-confirm-dialog{
+  margin:auto;
+  padding:0;
+  width:min(440px,calc(100vw - 28px));
+  border:1px solid var(--zz-window-line);
+  border-radius:12px;
+  background:var(--zz-window);
+  color:var(--zz-text);
+  box-shadow:var(--zz-shadow);
+}
+:root #root .admin-page.shadcn-dashboard dialog.admin-confirm-dialog::backdrop{
+  background:rgb(0 0 0 / 48%);
+}
+:root #root .admin-page.shadcn-dashboard .admin-confirm-body{
+  display:grid;
+  gap:12px;
+  padding:20px;
+}
+:root #root .admin-page.shadcn-dashboard .admin-confirm-body h2{
+  margin:0;
+  font-size:16px;
+  font-weight:650;
+  color:var(--zz-text);
+}
+:root #root .admin-page.shadcn-dashboard .admin-confirm-body p{
+  margin:0;
+  color:var(--zz-muted);
+  line-height:1.5;
+}
+:root #root .admin-page.shadcn-dashboard .admin-confirm-detail{
+  padding:9px 11px;
+  border:1px solid var(--zz-line);
+  border-radius:8px;
+  background:var(--zz-dock);
+  font-size:12.5px;
+  font-weight:600;
+  color:var(--zz-text);
+  overflow-wrap:anywhere;
+}
+:root #root .admin-page.shadcn-dashboard .admin-confirm-actions{
+  display:flex;
+  justify-content:flex-end;
+  gap:8px;
+  margin-top:4px;
+}
+
+/* --- Admin-only search popovers --- */
+:root #root .admin-page.shadcn-dashboard .admin-global-search,
+:root #root .admin-page.shadcn-dashboard .admin-user-settings-lookup{
+  min-width:0;width:100%;
+}
+:root #root .admin-page.shadcn-dashboard .admin-global-search-results,
+:root #root .admin-page.shadcn-dashboard .admin-user-settings-results{
+  display:grid;gap:3px;max-height:285px;overflow-y:auto;
+  margin-top:6px;padding:6px;border:1px solid var(--zz-line);
+  border-radius:9px;background:var(--zz-window);
+}
+:root #root .admin-page.shadcn-dashboard .admin-global-search-results button,
+:root #root .admin-page.shadcn-dashboard .admin-user-settings-results button{
+  display:grid;gap:3px;justify-content:start;text-align:left;min-width:0;
+  padding:7px 9px!important;background:transparent!important;border:0!important;color:var(--zz-text)!important;
+}
+:root #root .admin-page.shadcn-dashboard .admin-global-search-results button:hover,
+:root #root .admin-page.shadcn-dashboard .admin-user-settings-results button:hover{
+  background:var(--zz-hover)!important;
+}
+:root #root .admin-page.shadcn-dashboard .admin-global-search-results button span,
+:root #root .admin-page.shadcn-dashboard .admin-user-settings-results button strong{
+  overflow-wrap:anywhere;font-size:12px;font-weight:600;
+}
+:root #root .admin-page.shadcn-dashboard .admin-global-search-results button small,
+:root #root .admin-page.shadcn-dashboard .admin-user-settings-results button small{
+  overflow-wrap:anywhere;color:var(--zz-muted);font-size:11px;
+}
+:root #root .admin-page.shadcn-dashboard .admin-global-search-results p,
+:root #root .admin-page.shadcn-dashboard .admin-user-settings-results p{
+  margin:5px 8px;color:var(--zz-muted);font-size:12px;
+}
+:root #root .admin-page.shadcn-dashboard .admin-user-settings-lookup{
+  max-width:520px;margin:-1px 0 17px;
+}
+
+/* --- Responsive phone & tablet refinements --- */
+@media (max-width:900px){
+  :root #root .admin-page.shadcn-dashboard .admin-permission-summary{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  :root #root .admin-page.shadcn-dashboard .admin-conversation-list{
+    border-right:0;
+    border-bottom:1px solid var(--zz-line);
+  }
+}
 @media (max-width:760px){
-  /* Compact labels, but preserve 40px tap targets on phones and tablets. */
+  /* Preserve >=40px tap targets on phones and tablets. */
+  :root #root .admin-page.shadcn-dashboard .admin-topbar{
+    padding:8px 12px;
+    gap:8px;
+  }
   :root #root .admin-page.shadcn-dashboard :is(button,a.admin-workspace-link){
     min-height:40px!important;
     padding:8px 10px!important;
+  }
+  :root #root .admin-page.shadcn-dashboard .admin-dismiss-btn{
+    min-height:32px!important;
+    min-width:32px;
   }
   :root #root .admin-page.shadcn-dashboard .admin-sidebar nav button{
     min-height:40px!important;
     padding:7px 9px!important;
     white-space:nowrap;
+  }
+  :root #root .admin-page.shadcn-dashboard .admin-table{
+    border:0;
+    background:transparent;
+    overflow:visible;
+  }
+  :root #root .admin-page.shadcn-dashboard .admin-users-table .admin-user-row,
+  :root #root .admin-page.shadcn-dashboard .admin-history-table .admin-user-row{
+    grid-template-columns:1fr;
+    border:1px solid var(--zz-line);
+    border-radius:10px;
+    background:var(--zz-window);
+    margin-bottom:12px;
+    padding:14px;
+  }
+  :root #root .admin-page.shadcn-dashboard .admin-log-row{
+    grid-template-columns:1fr;
   }
   :root #root .admin-page.shadcn-dashboard .admin-save-row{
     align-items:center;
@@ -124,9 +1039,10 @@
   :root #root .admin-page.shadcn-dashboard .admin-chat-compose button{
     width:max-content!important;
   }
+  :root #root .admin-page.shadcn-dashboard .admin-global-search{min-width:190px;}
+  :root #root .admin-page.shadcn-dashboard .admin-global-search-results{max-height:180px;}
 }
 @media (max-width:699px){
-  /* Seven user actions no longer occupy seven full-width rows. */
   :root #root .admin-page.shadcn-dashboard .admin-user-actions{
     display:grid!important;
     grid-template-columns:repeat(2,minmax(0,1fr));
@@ -140,73 +1056,13 @@
     padding:7px 6px!important;
     font-size:11.5px;
   }
+  :root #root .admin-page.shadcn-dashboard .admin-permission-summary{
+    grid-template-columns:1fr;
+  }
 }
 @media (max-width:350px){
   :root #root .admin-page.shadcn-dashboard .admin-user-actions>button{
     padding-inline:4px!important;
     font-size:11px;
   }
-}
-
-/* Admin-only search tools: keep discovery visible without altering app controls. */
-:root #root .admin-page.shadcn-dashboard .admin-global-search,
-:root #root .admin-page.shadcn-dashboard .admin-user-settings-lookup{
-  min-width:0;width:100%;
-}
-:root #root .admin-page.shadcn-dashboard .admin-global-search .sd-search-field{
-  min-height:38px;padding:0 10px;
-}
-:root #root .admin-page.shadcn-dashboard .admin-global-search .sd-search-field input,
-:root #root .admin-page.shadcn-dashboard .admin-user-settings-lookup .sd-search-field input{
-  min-width:0;min-height:36px;font-size:12px;border:0;outline:0;box-shadow:none;
-  padding:5px 0;background:transparent;
-}
-:root #root .admin-page.shadcn-dashboard .admin-global-search .sd-search-field input:focus-visible,
-:root #root .admin-page.shadcn-dashboard .admin-user-settings-lookup .sd-search-field input:focus-visible{outline:0;}
-:root #root .admin-page.shadcn-dashboard .admin-global-search-results,
-:root #root .admin-page.shadcn-dashboard .admin-user-settings-results{
-  display:grid;gap:3px;max-height:285px;overflow-y:auto;
-  margin-top:6px;padding:6px;border:1px solid var(--sd-border);
-  border-radius:9px;background:#fff;
-}
-:root #root .admin-page.shadcn-dashboard .admin-global-search-results button,
-:root #root .admin-page.shadcn-dashboard .admin-user-settings-results button{
-  display:grid;gap:3px;justify-content:start;text-align:left;min-width:0;
-  padding:7px 9px!important;background:#fff;border:0!important;
-}
-:root #root .admin-page.shadcn-dashboard .admin-global-search-results button:hover,
-:root #root .admin-page.shadcn-dashboard .admin-user-settings-results button:hover{
-  background:var(--sd-hover)!important;
-}
-:root #root .admin-page.shadcn-dashboard .admin-global-search-results button span,
-:root #root .admin-page.shadcn-dashboard .admin-user-settings-results button strong{
-  overflow-wrap:anywhere;font-size:12px;font-weight:600;
-}
-:root #root .admin-page.shadcn-dashboard .admin-global-search-results button small,
-:root #root .admin-page.shadcn-dashboard .admin-user-settings-results button small{
-  overflow-wrap:anywhere;color:var(--sd-muted);font-size:11px;
-}
-:root #root .admin-page.shadcn-dashboard .admin-global-search-results p,
-:root #root .admin-page.shadcn-dashboard .admin-user-settings-results p{
-  margin:5px 8px;color:var(--sd-muted);font-size:12px;
-}
-:root #root .admin-page.shadcn-dashboard .admin-user-settings-lookup{
-  max-width:520px;margin:-1px 0 17px;
-}
-:root #root .admin-page.shadcn-dashboard .admin-user-settings-lookup .sd-search-field{
-  min-height:40px;
-}
-/* Modest typography tightening, limited to large admin headings/metrics. */
-:root #root .admin-page.shadcn-dashboard .admin-heading h1{
-  font-size:clamp(22px,1.9vw,28px);
-}
-:root #root .admin-page.shadcn-dashboard .admin-metric strong{
-  font-size:clamp(23px,1.8vw,27px);
-}
-:root #root .admin-page.shadcn-dashboard .admin-card-head h2{
-  font-size:17px;
-}
-@media(max-width:760px){
-  :root #root .admin-page.shadcn-dashboard .admin-global-search{min-width:190px;}
-  :root #root .admin-page.shadcn-dashboard .admin-global-search-results{max-height:180px;}
 }
