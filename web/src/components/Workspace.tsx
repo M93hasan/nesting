@@ -175,7 +175,7 @@ export default function Workspace({ document: doc, result, live, selected, selec
       <label>Izgara, {displayUnit}<select value={grid} onChange={event => setGrid(Number(event.target.value))}>{[.1, 1, 5, 10].map(value => <option key={value} value={value}>{displayLength(value, displayUnit)}</option>)}</select></label>
       <label>Açı adımı<select value={angleStep} onChange={event => setAngleStep(Number(event.target.value))}>{[1, 5, 15, 45, 90].map(value => <option key={value} value={value}>{value}°</option>)}</select></label>
       <small>Geçici olarak kapatmak için Alt tuşunu basılı tutun. Sayısal alanlar tam değerini korur.</small>
-    </div></details><button aria-label="Kontur modu" aria-pressed={outlines} title="Soluk dolgulu konturları göster" onClick={() => setOutlines(!outlines)}><span aria-hidden="true">👻</span></button>
+    </div></details><button aria-label="Kontur modu" aria-pressed={outlines} title="Soluk dolgulu konturları göster" onClick={() => setOutlines(!outlines)}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeDasharray="3 2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/></svg></button>
       <button onClick={fit}>Sığdır</button><button aria-label="Uzaklaştır" onClick={() => zoom(1.25)}>−</button><button aria-label="Yakınlaştır" onClick={() => zoom(.8)}>+</button></div>
     <svg ref={svg} tabIndex={0} className="workspace-svg" aria-label={world ? (live ? 'Canlı nesting araması' : 'Geçerli nesting sonucu') : 'Hazırlık çizimi'} role="img" data-live-sequence={live?.sequence}
       style={{ '--camera-unit': `${unit}px` } as CSSProperties} viewBox={`${camera.x} ${camera.y} ${camera.w} ${camera.h}`}
