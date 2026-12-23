@@ -7,7 +7,7 @@ export async function handleAccountRoutes(request,env,path,{
   sessionUser,touchPresence,json,publicUser,body,cleanLocale,validEmail,passwordOk,
   hasEmailSender,hashPassword,sendVerificationCode,audit,verifyPassword,
   confirmVerificationCode,cookie,makeSession,adminSessionValid,ADMIN_LOGIN_EMAIL,
-  secureEqual,adminCookie,makeAdminSession,googleUserFromCredential,sha256,cookieToken,
+  secureEqual,adminCookie,adminCookieToken,makeAdminSession,googleUserFromCredential,sha256,cookieToken,
 }) {
   if(path==='/api/auth/me'&&request.method==='GET'){
     const user=await sessionUser(request,env);
@@ -63,6 +63,14 @@ export async function handleAccountRoutes(request,env,path,{
     if(!valid&&email===ADMIN_LOGIN_EMAIL&&env.ADMIN_PASSWORD)valid=await secureEqual(password,env.ADMIN_PASSWORD);
     if(!valid)return json({error:'E-posta veya parola hatalı. Admin hesabının role=admin olduğundan ve parolasının tanımlı olduğundan emin olun.'},401);
     return json({user:{id:Number(admin?.id||0),email:admin?.email||ADMIN_LOGIN_EMAIL,name:admin?.name||'Admin',role:'admin',credits:0,unlimited:true}},200,{'set-cookie':adminCookie(await makeAdminSession(env))});
+  }
+  if(path==='/api/auth/admin-logout'&&request.method==='POST'){
+    const raw=typeof adminCookieToken==='function'?adminCookieToken(request):'';
+    if(raw){
+      await env.DB.prepare('DELETE FROM admin_sessions WHERE token_hash=?').bind(await sha256(raw)).run();
+      await audit(env,'admin_logout',{actorType:'admin'});
+    }
+    return json({ok:true},200,{'set-cookie':adminCookie('',0)});
   }
     if(path==='/api/auth/login'&&request.method==='POST'){
     const data=await body(request),email=String(data.email||'').trim().toLowerCase(),password=String(data.password||'');
