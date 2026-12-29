@@ -1,4 +1,4 @@
-﻿# Serula Nesting local transfer bridge.
+# Serula Nesting local transfer bridge.
 param([int]$Port=43842)
 $ErrorActionPreference='Stop'
 $origin='https://serula.site'
@@ -143,7 +143,7 @@ try {
     try{
       $req=$ctx.Request
       if($req.HttpMethod -eq 'GET' -and $req.Url.AbsolutePath -eq '/health'){
-        Reply $ctx 200 @{ok=$true;service='serula-bridge';version='1.13';supportedTargets=@('corel','rdworks')}
+        Reply $ctx 200 @{ok=$true;service='serula-bridge';version='1.14';supportedTargets=@('corel','rdworks')}
         continue
       }
       if($req.Headers['Origin'] -ne $origin){
