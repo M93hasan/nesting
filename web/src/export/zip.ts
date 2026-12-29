@@ -6,9 +6,9 @@ import { exportSVG } from './svg';
 import {zip,type ZipEntry} from '../zip';
 export {zip,projectArchiveText} from '../zip';
 
-const ARCHIVE_README = `sparrow/studio archive
+const ARCHIVE_README = `Serula Nesting project archive
 
-project.sparrow-project.json is the editable Studio project and preserves holes.
+project.sparrow-project.json is the editable Serula project and preserves holes.
 cli.json is omitted when the project has no active copies.
 layout.svg and layout.dxf are checked-result exports and preserve holes when present.
 cli.json is the CLI-compatible solver input. The native CLI importer accepts simple_polygon items and currently ignores hole contours, so its footprint contains each outer contour only; use the Studio project or checked SVG/DXF when hole geometry matters.

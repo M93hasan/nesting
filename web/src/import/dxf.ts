@@ -87,6 +87,7 @@ function scan(text:string):{records:DxfRecord[];units:number;text:string} {
     groups.push([code,lines[i+1].trim()]);
   }
   if(groups[groups.length-1]?.[0]!==0||groups[groups.length-1]?.[1]!=='EOF')throw Error('DXF is missing its EOF record.');
+  for(let i=groups.length-1;i>=0;i--)if(groups[i][0]===999)groups.splice(i,1);
   let section='',units=0;const raw:DxfRecord[]=[];
   for(let i=0;i<groups.length;i++) {
     const [code,v]=groups[i];
@@ -289,8 +290,8 @@ export function importDXF(text:string,fileName:string,options:DXFOptions):Import
   if(!Number.isFinite(options.tolerance)||options.tolerance<=0)throw Error('DXF eğri toleransı pozitif bir sayı olmalıdır.');
   const source=scan(text),{records,units}=source,parsed=parseString(source.text) as DxfFile;
   const unitScales:Record<number,number>={1:25.4,2:304.8,4:1,5:10,6:1000,7:1_000_000,9:.0254,10:914.4,13:.001,14:100,15:10000};
-  const scale=unitScales[units]??1,warnings:string[]=[],issues:string[]=[],unsupported=new Map<string,number>();
-  warnings.push(unitScales[units]?`DXF INSUNITS ${units}: one unit = ${scale} mm.`:`DXF INSUNITS ${units} eksik veya desteklenmiyor. Ölçüyü değiştirmemek için 1 çizim birimi = 1 mm kabul edildi.`);
+  const knownScale=unitScales[units],scale=knownScale??(Number.isFinite(options.scale)&&options.scale>0?options.scale:1),warnings:string[]=[],issues:string[]=[],unsupported=new Map<string,number>();
+  warnings.push(knownScale?`DXF INSUNITS ${units}: one unit = ${scale} mm.`:`DXF INSUNITS ${units} missing or unsupported. 1 çizim birimi = ${scale} mm. Using selected scale ${scale} mm per drawing unit.`);
   const byHandle=new Map(records.map(r=>[r.id,r])),blocks=new Map(parsed.blocks.map(b=>[b.name,b]));
   const supported=['LINE','ARC','CIRCLE','ELLIPSE','LWPOLYLINE','POLYLINE','SPLINE','INSERT','POINT','TEXT','MTEXT'];
   for(const r of records)if(!supported.includes(r.type)&&!['BLOCK','ENDBLK'].includes(r.type))unsupported.set(r.type,(unsupported.get(r.type)??0)+1);
@@ -322,7 +323,7 @@ export function importDXF(text:string,fileName:string,options:DXFOptions):Import
         return;
       }
       if(options.layers&&!options.layers.includes(layer))return;
-      const matrix=entity.extrusionZ===-1&&['CIRCLE','ARC','LWPOLYLINE','POLYLINE'].includes(entity.type)?multiply(parent,[-1,0,0,1,0,0]):parent;
+      const matrix=finite(value(r,230),1)===-1&&['CIRCLE','ARC','ELLIPSE','LWPOLYLINE','POLYLINE'].includes(entity.type)?multiply(parent,[-1,0,0,1,0,0]):parent;
       const tolerance=options.tolerance/Math.hypot(matrix[0],matrix[1],matrix[2],matrix[3]);
       const point=(p:DxfPoint|undefined):Point=>{
         if(!p||![p.x,p.y,p.z??0].every(Number.isFinite)||p.z&&p.z!==0)throw Error('Invalid or nonplanar coordinates.');
@@ -361,13 +362,13 @@ export function importDXF(text:string,fileName:string,options:DXFOptions):Import
         if(entity.type==='ELLIPSE') {
           u=[entity.majorX!,entity.majorY!];const ratio=entity.axisRatio!;
           if(!Number.isFinite(ratio)||ratio<=0||ratio>1||!Math.hypot(...u))throw Error('Invalid ellipse axes.');
-          const sign=entity.extrusionZ===-1?-1:1;v=[-u[1]*ratio*sign,u[0]*ratio*sign];
+          v=[-u[1]*ratio,u[0]*ratio];
         }else {
           const radius=entity.r!;if(!Number.isFinite(radius)||radius<=0)throw Error('Arc radius must be positive.');
           u=[radius,0];v=[0,radius];
         }
         const start=entity.type==='CIRCLE'?0:entity.startAngle!,end=entity.type==='CIRCLE'?2*Math.PI:entity.endAngle!;
-        closed=entity.type==='CIRCLE'||entity.type==='ELLIPSE'&&Math.abs(end-start)>=2*Math.PI-1e-10;
+        closed=entity.type==='CIRCLE'||['ARC','ELLIPSE'].includes(entity.type)&&Math.abs(end-start)>=2*Math.PI-1e-10;
         const sweep=closed?2*Math.PI:((end-start)%(2*Math.PI)+2*Math.PI)%(2*Math.PI);
         if(!Number.isFinite(start)||!Number.isFinite(sweep)||sweep===0)throw Error('Curve needs distinct finite start and end angles.');
         ring=[[center[0]+u[0]*Math.cos(start)+v[0]*Math.sin(start),center[1]+u[1]*Math.cos(start)+v[1]*Math.sin(start)]];

@@ -1,0 +1,7 @@
+import {useEffect,useState} from 'react';
+import {readAppearance,saveAppearance,type Appearance,type Density} from '../presentation/appearance';
+export default function AppearanceControl(){
+ const [prefs,setPrefs]=useState(readAppearance);
+ useEffect(()=>{const refresh=()=>setPrefs(readAppearance());window.addEventListener('serula-appearance',refresh);return()=>window.removeEventListener('serula-appearance',refresh)},[]);
+ return <details className="zz-appearance"><summary title="Görünüm" aria-label="Görünüm"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16M12 4a8 8 0 0 1 0 16" fill="currentColor"/></svg></summary><div className="zz-appearance-popover"><strong>Görünüm</strong><label>Tema<select value={prefs.theme} onChange={e=>saveAppearance({...prefs,theme:e.target.value as Appearance})}><option value="system">Sistem</option><option value="light">Açık</option><option value="dark">Koyu</option></select></label><label>Düzen<select value={prefs.density} onChange={e=>saveAppearance({...prefs,density:e.target.value as Density})}><option value="standard">Standart</option><option value="compact">Kompakt</option></select></label><label>Arayüz ölçeği<select value={prefs.scale} onChange={e=>saveAppearance({...prefs,scale:Number(e.target.value)})}>{[90,100,110,125,150].map(n=><option key={n} value={n}>%{n}</option>)}</select></label></div></details>
+}

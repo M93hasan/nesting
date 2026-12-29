@@ -25,7 +25,7 @@ export function importPLT(text:string,fileName:string,options:PLTOptions):Import
   if(!Number.isFinite(options.tolerance)||options.tolerance<=0||options.tolerance>100)throw Error('PLT curve tolerance must be a positive finite number.');
   if(!text.trim())throw Error('PLT file is empty.');
 
-  const warnings:string[]=[],ignored=new Set<string>(),contours:Contour[]=[];
+  const warnings:string[]=[],ignored=new Set<string>(),contours:Contour[]=[],pending:Ring[]=[];
   const clean=text
     .replace(/\x1b%[-+]?\d+(?:\.\d+)?[A-Za-z]/g,'')
     .replace(/LB[^\x03]*\x03/gi,'');
@@ -58,8 +58,7 @@ export function importPLT(text:string,fileName:string,options:PLTOptions):Import
   const finishPath=()=>{
     if(path.length<2){path=[];pathCurved=false;return;}
     if(!samePoint(path[0],path[path.length-1],closeTolerance)){
-      warnings.push(`PLT open path ${contourIndex+1} was ignored because nesting requires a closed contour.`);
-      path=[];pathCurved=false;return;
+      pending.push(path);path=[];pathCurved=false;return;
     }
     if(samePoint(path[0],path[path.length-1]))path.pop();
     const mm=path.map(([x,y])=>[x*HPGL_PLOTTER_UNIT_MM,y*HPGL_PLOTTER_UNIT_MM] as Point);
@@ -138,7 +137,7 @@ export function importPLT(text:string,fileName:string,options:PLTOptions):Import
       }
       case 'CI':
         if(values.length<1)throw Error('PLT CI requires a radius.');
-        addCircle(values[0]);break;
+        if(penDown)addCircle(values[0]);break;
       case 'SP':case 'VS':case 'FS':case 'LT':case 'PW':case 'LA':case 'UL':case 'PG':
       case 'RO':case 'DI':case 'DR':case 'SL':case 'SR':case 'SI':case 'SS':case 'SA':case 'DT':
         break;
@@ -148,6 +147,21 @@ export function importPLT(text:string,fileName:string,options:PLTOptions):Import
     }
   }
   finishPath();
+  // PU can split one outline into multiple PD strokes; join endpoint-matched segments.
+  for(let i=0;i<pending.length;i++){
+    let chain=pending[i];if(!chain)continue;
+    for(let pass=0;pass<pending.length&&!samePoint(chain[0],chain[chain.length-1],closeTolerance);pass++){
+      let found=-1,reverse=false;
+      for(let j=0;j<pending.length;j++){if(j===i)continue;const candidate=pending[j];if(!candidate)continue;
+        if(samePoint(chain[chain.length-1],candidate[0],closeTolerance)){found=j;break;}
+        if(samePoint(chain[chain.length-1],candidate[candidate.length-1],closeTolerance)){found=j;reverse=true;break;}
+      }
+      if(found<0)break;const next=reverse?[...pending[found]].reverse():pending[found];
+      for(const p of next.slice(1))append(chain,p);pending[found]=undefined as unknown as Ring;
+    }
+    if(samePoint(chain[0],chain[chain.length-1],closeTolerance)){path=chain;pathCurved=false;finishPath();pending[i]=undefined as unknown as Ring;}
+    else warnings.push(`PLT open path ${++contourIndex} was ignored because nesting requires a closed contour.`);
+  }
   if(ignored.size)warnings.push(`PLT drawing commands not yet interpreted were ignored: ${[...ignored].sort().join(', ')}.`);
   if(!contours.length)throw Error('PLT içinde içe aktarılabilir kapalı kontur bulunamadı. PU/PD ile kapanan kesim konturlarını kontrol edin.');
 

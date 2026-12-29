@@ -22,8 +22,8 @@ describe('independent layout validation',()=>{
     const {doc,result}=fixture();doc.settings.clearanceMm=0;result.validation=validate(doc,result);
     expect(result.validation.status).toBe('passed');
     const exported=exportSVG(doc,result);expect(exported.svg).toContain('width="2.2mm"');
-    expect(exported.svg).toContain('nested with sparrow/studio · https://sparrowstudio.app');
-    expect(exported.svg).toContain('<a href="https://sparrowstudio.app"');
+    expect(exported.svg).toContain('nested with Serula · https://serula.site');
+    expect(exported.svg).toContain('<a href="https://serula.site"');
     expect(exported.dxf).not.toContain('nested with sparrow/studio');
     expect(exported.dxf).not.toContain('https://sparrowstudio.app');
     expect(exported.dxf).not.toContain('SPARROW_INFO');
@@ -37,7 +37,7 @@ describe('independent layout validation',()=>{
     expect(svg).toContain('viewBox="-0.1 -0.1 2.2 2.2"');
     expect(svg).toContain('Plate &lt;script&gt; &amp; &quot;test&quot;');
     expect(svg).toContain('25.00% used');
-    expect(svg).toContain('fill="#fb923c"');
+    expect(svg).toContain('fill="#e06d3b"');
     const imported=importSVG(svg,'layout.svg',{scale:1,tolerance:.01});
     expect(imported.issues??[]).toEqual([]);
     expect(imported.document.parts).toHaveLength(1);

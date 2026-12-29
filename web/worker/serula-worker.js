@@ -82,7 +82,7 @@ async function ensureSchema(env){
     env.DB.prepare(`CREATE TABLE IF NOT EXISTS user_settings (user_id INTEGER PRIMARY KEY, settings_json TEXT NOT NULL, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`),
     env.DB.prepare(`CREATE TABLE IF NOT EXISTS user_features (user_id INTEGER PRIMARY KEY, test_dxf_enabled INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE)`),
     env.DB.prepare(`CREATE TABLE IF NOT EXISTS user_corel_transfer_access (user_id INTEGER PRIMARY KEY, enabled INTEGER NOT NULL DEFAULT 1, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE)`),
-    env.DB.prepare(`CREATE TABLE IF NOT EXISTS transfer_tickets (token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL, target TEXT NOT NULL CHECK(target='corel'), expires_at TEXT NOT NULL, redeemed_at TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE)`),
+    env.DB.prepare(`CREATE TABLE IF NOT EXISTS transfer_tickets (token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL, target TEXT NOT NULL CHECK(target IN ('corel','rdworks')), expires_at TEXT NOT NULL, redeemed_at TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE)`),
     env.DB.prepare(`CREATE TABLE IF NOT EXISTS user_preferences (
       user_id INTEGER PRIMARY KEY,
       locale TEXT NOT NULL DEFAULT 'tr' CHECK(locale IN ('tr','en','ar','fa')),
@@ -371,7 +371,7 @@ async function handleApi(request,env){
   sessionUser,touchPresence,json,publicUser,body,cleanLocale,validEmail,passwordOk,
   hasEmailSender,hashPassword,sendVerificationCode,audit,verifyPassword,
   confirmVerificationCode,cookie,makeSession,adminSessionValid,ADMIN_LOGIN_EMAIL,
-  secureEqual,adminCookie,makeAdminSession,googleUserFromCredential,sha256,cookieToken,
+  secureEqual,adminCookie,adminCookieToken,makeAdminSession,googleUserFromCredential,sha256,cookieToken,
   });
   if(accountReply)return accountReply;
   const chatReply=await handleUserChatRoutes(request,env,path,{

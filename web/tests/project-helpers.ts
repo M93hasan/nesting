@@ -11,6 +11,7 @@ export async function workshop(page:Page){await openExamples(page);await page.ge
 export async function newProject(page:Page){
   await page.locator('.project-menu>summary').click();
   await page.getByRole('button',{name:'New project',exact:true}).click();
+  await page.getByLabel('Project name',{exact:true}).fill('New Project');
   await page.getByRole('button',{name:'Create project',exact:true}).click();
   await finishSwitch(page);
 }

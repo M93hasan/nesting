@@ -2,7 +2,7 @@ import parseString from 'dxf/lib/parseString';
 import type {Document,DxfAuxEntity,DxfSourceEntity,DxfSpline,Placement,Point,Ring} from '../model';
 import type {WorldPart} from '../geometry/validate';
 
-export const STUDIO_CREDIT='nested with sparrow/studio · https://sparrowstudio.app';
+export const STUDIO_CREDIT='nested with Serula · https://serula.site';
 export const SHEET_EXPORT_GAP_MM=50;
 
 export function exportDXF(doc:Document,world:WorldPart[],placements:Placement[]=[],preserveSourceCurves=true):string {

@@ -52,3 +52,19 @@ test('unrecognized route is left to remaining API handlers',async()=>{
   const result=await handleTransferRoutes(new Request('https://serula.test/api/other'),env,'/api/other',deps(null));
   expect(result).toBeUndefined();
 });
+
+test('RDWorks reuses the existing transfer permission and binds its ticket to RDWorks',async()=>{
+  const h=deps({id:7});
+  h.body.mockResolvedValue({target:'rdworks'});
+  const run=vi.fn(async ()=>undefined);
+  const bind=vi.fn(()=>({run}));
+  const db={DB:{prepare:vi.fn(()=>({bind,run}))}};
+  const endpoint='/api/transfer/ticket';
+  const request=new Request('https://serula.test'+endpoint,{method:'POST'});
+  h.corelAllowed.mockResolvedValueOnce(false);
+  expect((await handleTransferRoutes(request,db,endpoint,h))?.status).toBe(403);
+  expect(db.DB.prepare).not.toHaveBeenCalled();
+  const response=await handleTransferRoutes(request,db,endpoint,h);
+  expect(await response?.json()).toMatchObject({ticket:'b'.repeat(64)});
+  expect(bind).toHaveBeenCalledWith('hash',7,'rdworks',expect.any(String));
+});

@@ -10,13 +10,14 @@ export async function handleTransferRoutes(request,env,path,{
   if(path==='/api/transfer/access'&&request.method==='GET'){
     const user=await sessionUser(request,env);
     if(!user||licenseExpired(user))return json({corel:false,rdworks:false});
-    return json({corel:await corelAllowed(user.id,env),rdworks:false});
+    const allowed=await corelAllowed(user.id,env);
+    return json({corel:allowed,rdworks:allowed});
   }
   if(path==='/api/transfer/ticket'&&request.method==='POST'){
     const user=await sessionUser(request,env);
     if(!user||licenseExpired(user))return json({error:'Giriş ve geçerli lisans gerekli.'},403);
     const data=await body(request),target=data.target;
-    if(target!=='corel')return json({error:'RDWorks otomatik aktarımı desteklenmiyor.'},403);
+    if(target!=='corel'&&target!=='rdworks')return json({error:'Bilinmeyen aktarım hedefi.'},403);
     if(!await corelAllowed(user.id,env))return json({error:'Bu aktarım yetkisi yönetici tarafından kapatılmış.'},403);
     const ticket=randomToken(),expiresAt=new Date(Date.now()+120000).toISOString();
     await env.DB.prepare("DELETE FROM transfer_tickets WHERE datetime(expires_at)<datetime('now','-1 day')").run();
@@ -25,7 +26,7 @@ export async function handleTransferRoutes(request,env,path,{
   }
   if(path==='/api/transfer/redeem'&&request.method==='POST'){
     const data=await body(request),ticket=String(data.ticket||''),target=data.target;
-    if(!/^[a-f0-9]{64}$/.test(ticket)||target!=='corel')return json({ok:false},403);
+    if(!/^[a-f0-9]{64}$/.test(ticket)||(target!=='corel'&&target!=='rdworks'))return json({ok:false},403);
     const found=await env.DB.prepare('SELECT user_id,target,redeemed_at,expires_at FROM transfer_tickets WHERE token_hash=?').bind(await sha256(ticket)).first();
     if(!found||found.target!==target||found.redeemed_at||Date.parse(String(found.expires_at))<=Date.now())return json({ok:false},403);
     const user=await env.DB.prepare('SELECT u.id,u.role,l.expires_at license_expires_at FROM users u LEFT JOIN user_licenses l ON l.user_id=u.id WHERE u.id=?').bind(found.user_id).first();

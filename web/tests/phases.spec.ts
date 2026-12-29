@@ -1,5 +1,6 @@
 import {test,expect} from '@playwright/test';
 
+test.use({locale:'tr-TR'});
 
 // Serula's current UI uses Turkish controls. The retired Sparrow phase
 // telemetry (Exploration/Compression, Skip, Diagnostics JSON) is no longer

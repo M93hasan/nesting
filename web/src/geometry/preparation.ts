@@ -22,8 +22,8 @@ export function arrangePreparation(document:Document,pinnedIds:string[]=[],compa
   const copies=documentPlacements(document);
   const items=document.parts.filter(part=>part.quantity!==0).map(part=>{
     const points=copies.filter(copy=>copy.partId===part.id).flatMap(copy=>{
-      const angle=copy.angleDeg*Math.PI/180,c=Math.cos(angle),s=Math.sin(angle);
-      return part.outer.map(([x,y]):Point=>[x*c-y*s+copy.xMm,x*s+y*c+copy.yMm]);
+      const angle=copy.angleDeg*Math.PI/180,c=Math.cos(angle),s=Math.sin(angle),mx=copy.mirrorX?-1:1,my=copy.mirrorY?-1:1;
+      return part.outer.map(([x,y]):Point=>{x*=mx;y*=my;return [x*c-y*s+copy.xMm,x*s+y*c+copy.yMm]});
     });
     const b=bounds(points);
     return {part,box:{x:b[0],y:b[1],w:b[2]-b[0],h:b[3]-b[1]}};

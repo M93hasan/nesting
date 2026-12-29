@@ -1,5 +1,7 @@
 import {test,expect} from '@playwright/test';
 
+test.use({locale:'tr-TR'});
+
 const LIVE_URL='https://serula.site/';
 const EXPECTED_DEPLOY_SHA=process.env.NESTING_EXPECTED_LIVE_SHA;
 const rectangle=(x:number,y:number,w:number,h:number,layer:string)=>[

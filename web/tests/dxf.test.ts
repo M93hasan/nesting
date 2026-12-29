@@ -27,7 +27,7 @@ it('honors units, layer selection, and nested holes',()=>{
   expect(review.document.parts[0].holes).toHaveLength(1);expect(review.layers).toEqual(['cut','holes']);
   expect(importDXF(text,'inch.dxf',{...options,layers:['cut']}).document.parts[0].holes).toHaveLength(0);
   const unitless=importDXF(dxf(outer,0),'unitless.dxf',{...options,scale:25.4});
-  expect(unitless.warnings.join(' ')).toContain('1 çizim birimi = 1 mm');expect(bounds(unitless.document.parts[0].outer)[2]).toBeCloseTo(4);
+  expect(unitless.warnings.join(' ')).toContain('1 çizim birimi = 25.4 mm');expect(bounds(unitless.document.parts[0].outer)[2]).toBeCloseTo(101.6);
 });
 it('keeps contours nested inside holes as attached DXF details instead of overlapping holes',()=>{
   const outer=poly([[0,0],[40,0],[40,40],[0,40]],'OUTER');

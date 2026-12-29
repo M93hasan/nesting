@@ -43,7 +43,11 @@ export function createWorkerNestingEngine() {
     ?(value as (previous:T)=>T)(previous):value;
   const makeSnapshot=()=>({state,result,elapsed,error,phase,skipping,canSkip,live,liveError,workers});
   let snapshot=makeSnapshot();
-  const publish=()=>{snapshot=makeSnapshot();for(const listener of listeners)listener();};
+  const publish=()=>{
+    const next=makeSnapshot();
+    if(Object.keys(next).every(key=>Object.is(next[key as keyof typeof next],snapshot[key as keyof typeof snapshot])))return;
+    snapshot=next;for(const listener of listeners)listener();
+  };
   const subscribe=(listener:()=>void)=>{listeners.add(listener);return ()=>{listeners.delete(listener);};};
   const getSnapshot=()=>snapshot;
   const setState=(value:Setter<RunState>)=>{state=read(value,state);publish();};
@@ -77,6 +81,7 @@ export function createWorkerNestingEngine() {
     const timer=setInterval(()=>{
       const r=run.current;
       if(r) {
+        if(r.ended)return;
         const now=performance.now();
         // Dense imported DXF contours make rendering expensive. Pace UI updates
         // independently of the solver so controls stay responsive during Keşif.
@@ -133,7 +138,13 @@ export function createWorkerNestingEngine() {
     const startup:StartupTiming={preparedMs:performance.now()-requestedAt};
     clear();setWorkers(undefined);setResult(undefined);setLive(undefined);setLiveError('');setError('');setElapsed(0);setState('Initializing');
     const id=++serial.current,seed=crypto.getRandomValues(new BigUint64Array(1))[0].toString();
-    const { solver, preview, validator } = createSolverWorkers();
+    let solver:Worker,preview:Worker,validator:Worker;
+    try{({solver,preview,validator}=createSolverWorkers());}
+    catch(error){
+      setError(error instanceof Error?error.message:'Arka plan işçisi başlatılamadı.');
+      setState('Error');
+      return;
+    }
     const complexity=doc.parts.reduce((sum,part)=>sum+part.quantity*(part.outer.length+part.holes.reduce((n,h)=>n+h.length,0)),0);
     const r:Run={id,revision,doc,seed,requestedAt,solver,preview,validator,pending:[],previewSequence:0,
       renderIntervalMs:complexity>15_000?500:250,
