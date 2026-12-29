@@ -1340,6 +1340,18 @@
   box-shadow: none;
 }
 
+:root #root .app.shadcn-studio .header-toolbar > button.tool-full-plate:disabled {
+  background: var(--cad-field);
+  opacity: 0.5;
+  box-shadow: none;
+}
+
+:root #root .app.shadcn-studio .header-toolbar > button.tool-full-plate-undo {
+  background: var(--cad-danger-bg);
+  color: var(--cad-danger);
+  box-shadow: none;
+}
+
 :root #root .app.shadcn-studio .header-toolbar > button.tool-icon {
   width: 32px;
   min-width: 32px;
