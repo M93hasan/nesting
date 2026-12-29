@@ -7,7 +7,9 @@ import { importDXF } from '../import/dxf';
 import { importPLT } from '../import/plt';
 import { importProject } from '../import/project';
 import { liveGeometry } from '../geometry/live';
+import { compactValidatedGaps } from '../geometry/gapCompaction';
 import { packResultIntoSheets } from '../geometry/multiSheet';
+import { validate } from '../geometry/validate';
 import {libraryDocument} from '../import/library';
 import {editSelection} from '../geometry/manipulate';
 import {arrangePreparation,labelPoints} from '../geometry/preparation';
@@ -70,8 +72,16 @@ self.onmessage=async({data}: MessageEvent<GeometryRequest>)=>{
       case 'live-preview': {
         try {
           if(!previewDocument)throw Error('Canlı önizleme projesi hazır değil.');
-          const packed=packResultIntoSheets(previewDocument,data.result);
-          reply={...ids,type:'live-frame',sequence:data.sequence,geometry:liveGeometry(previewDocument,packed),result:packed};
+          let packed=packResultIntoSheets(previewDocument,data.result);
+          let geometry=liveGeometry(previewDocument,packed);
+          if(!geometry.overlaps.length&&!geometry.errors.length&&packed.placements.length>=2&&packed.placements.length<=60){
+            const checked=validate(previewDocument,packed);
+            if(checked.status==='passed'){
+              const compacted=compactValidatedGaps(previewDocument,{...packed,validation:{...checked,source:'local'}},{budgetMs:30,maxCopiesPerSheet:60});
+              if(compacted!==packed){packed=compacted;geometry=liveGeometry(previewDocument,packed);}
+            }
+          }
+          reply={...ids,type:'live-frame',sequence:data.sequence,geometry,result:packed};
         } catch(error) {
           reply={...ids,type:'live-preview-skipped',sequence:data.sequence,message:error instanceof Error?error.message:String(error)};
         }

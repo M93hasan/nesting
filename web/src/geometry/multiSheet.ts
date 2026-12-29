@@ -19,7 +19,7 @@ const rotatedBounds=(ring:Ring,angleDeg:number,mirrorX=false,mirrorY=false)=>{
   return [x0,y0,x1,y1] as const;
 };
 
-function orientToStartCorner(doc:Document,result:Result,envelopes:Map<string,Ring>):Result {
+export function orientToStartCorner(doc:Document,result:Result,envelopes:Map<string,Ring>):Result {
   if(!result.placements.length)return result;
   const width=doc.settings.materialWidthMm,inset=0;
   const parts=new Map(doc.parts.map(part=>[part.id,part] as const));

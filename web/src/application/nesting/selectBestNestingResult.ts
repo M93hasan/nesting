@@ -19,8 +19,16 @@ export function selectBestNestingResult(input: {
     return { accepted: false, best, bestSheetSolverLength };
   }
 
+  const candidateWidth = candidate.validation.occupiedWidthMm;
+  const bestWidth = best?.validation.occupiedWidthMm;
+  const narrower = candidateWidth !== undefined && bestWidth !== undefined
+    && candidateWidth + POLICY.linearMm < bestWidth;
+
   if (materialType !== 'sheet') {
-    const accepted = !best || candidate.usedLengthMm < best.usedLengthMm;
+    const accepted = !best
+      || candidate.usedLengthMm + POLICY.linearMm < best.usedLengthMm
+      || (Math.abs(candidate.usedLengthMm - best.usedLengthMm) <= POLICY.linearMm
+        && (narrower || (candidateWidth === undefined && candidate.usedLengthMm < best.usedLengthMm)));
     return {
       accepted,
       best: accepted ? candidate : best,
@@ -39,7 +47,10 @@ export function selectBestNestingResult(input: {
     || (sheets === bestSheets
       && (remnantDifference > POLICY.linearMm
         || (Math.abs(remnantDifference) <= POLICY.linearMm
-          && (bestSheetSolverLength === undefined || candidateSolverLength < bestSheetSolverLength))));
+          && (bestSheetSolverLength === undefined
+            || candidateSolverLength + POLICY.linearMm < bestSheetSolverLength
+            || (Math.abs(candidateSolverLength - bestSheetSolverLength) <= POLICY.linearMm
+              && (narrower || (candidateWidth === undefined && candidateSolverLength < bestSheetSolverLength)))))));
   return {
     accepted,
     best: accepted ? candidate : best,
