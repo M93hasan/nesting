@@ -1328,3 +1328,5 @@ html[dir=rtl] .glass-glider{left:auto;right:3px;transform:translateX(calc(var(--
 :root #root .about-bridge > a.serula-bridge-download:focus-visible {
   outline:2px solid #b91c1c;outline-offset:3px;
 }
+:root #root .about-bridge > a.serula-bridge-download:hover {background:#991b1b}
+:root #root .about-bridge > a.serula-bridge-download:focus-visible {outline:2px solid #b91c1c;outline-offset:3px}
