@@ -223,6 +223,29 @@ function dedupeNumbers(values: Iterable<number>): number[] {
   return [...map.values()];
 }
 
+function normalizeDeg(angle: number): number {
+  return ((angle % 360) + 360) % 360;
+}
+
+function alternativeAllowedAngles(part: Document['parts'][number], placement: Placement): number[] {
+  if (placement.orientationLocked) return [];
+  const current = normalizeDeg(placement.angleDeg);
+  const pool = part.rotations.kind === 'continuous'
+    ? [normalizeDeg(current + 180), normalizeDeg(current + 90), normalizeDeg(current + 270)]
+    : [...new Set(part.rotations.degrees.map(normalizeDeg))];
+  const others = pool.filter(a => {
+    const diff = Math.abs(((a - current) % 360 + 540) % 360 - 180);
+    return diff > 0.1;
+  });
+  // Prefer 180° flip first because concave/tapered shapes interlock best head-to-tail.
+  others.sort((a, b) => {
+    const da = Math.abs(Math.abs(((a - current) % 360 + 540) % 360 - 180) - 180);
+    const db = Math.abs(Math.abs(((b - current) % 360 + 540) % 360 - 180) - 180);
+    return da - db;
+  });
+  return others.slice(0, 3);
+}
+
 /**
  * Compact each sheet's placements tightly toward the active start corner
  * (`right-bottom` or `right-top`) across both material axes without lengthening
@@ -247,7 +270,7 @@ export function compactValidatedGaps(
 
   const budgetMs = options?.budgetMs ?? DEFAULT_BUDGET_MS;
   const maxCopiesPerSheet = options?.maxCopiesPerSheet ?? DEFAULT_MAX_COPIES_PER_SHEET;
-  const deadline = performance.now() + budgetMs;
+  const globalDeadline = performance.now() + budgetMs;
   const clearance = Math.max(0, doc.settings.clearanceMm);
   const sep = clearance + SAFETY_EPS_MM;
   const fromTop = doc.settings.startCorner === 'right-top';
@@ -270,9 +293,18 @@ export function compactValidatedGaps(
   const nextPlacements = original.placements.map(p => ({ ...p }));
   let anyMoved = false;
 
-  for (const globalIndices of sheetGroups.values()) {
-    if (globalIndices.length < 2 || globalIndices.length > maxCopiesPerSheet) continue;
-    if (performance.now() > deadline) break;
+  // In multi-sheet (Plaka) mode, compact the last (often sparse) sheet first
+  // and divide the remaining budget fairly so earlier plates cannot starve it.
+  const orderedSheets = [...sheetGroups.entries()]
+    .filter(([, list]) => list.length >= 2 && list.length <= maxCopiesPerSheet)
+    .sort((a, b) => b[0] - a[0]);
+
+  for (let sheetPos = 0; sheetPos < orderedSheets.length; sheetPos++) {
+    const globalIndices = orderedSheets[sheetPos][1];
+    const now = performance.now();
+    if (now > globalDeadline) break;
+    const sheetsLeft = orderedSheets.length - sheetPos;
+    const deadline = Math.min(globalDeadline, now + (globalDeadline - now) / sheetsLeft);
 
     const rings: Ring[] = [];
     const edges: EdgeCache[] = [];
@@ -502,6 +534,162 @@ export function compactValidatedGaps(
       return false;
     };
 
+    const tryAllowedRotationSlide = (idx: number): boolean => {
+      if (performance.now() > deadline) return false;
+      const gi = globalIndices[idx];
+      const origPlacement = nextPlacements[gi];
+      const part = parts.get(origPlacement.partId);
+      const base = envelopes.get(origPlacement.partId);
+      if (!part || !base) return false;
+      const altAngles = alternativeAllowedAngles(part, origPlacement);
+      if (!altAngles.length) return false;
+
+      const origRing = rings[idx];
+      const origEdges = edges[idx];
+      const origBox = boxes[idx];
+      const origEnergy = sheetEnergy(boxes, width, boundaryLength, fromTop);
+
+      let bestEnergy = origEnergy - 1.0;
+      let bestState: { placement: Placement; ring: Ring; edgeCache: EdgeCache; box: Rect } | null = null;
+
+      for (const altAngle of altAngles) {
+        if (performance.now() > deadline) break;
+        const probePlacement: Placement = { ...origPlacement, angleDeg: altAngle };
+        const probeRing = transform(base, probePlacement);
+        const probeBox = rectOf(probeRing);
+        const rotW = probeBox.right - probeBox.left;
+        const rotH = probeBox.top - probeBox.bottom;
+        if (rotW > width + BOUNDARY_EPS_MM || rotH > baselineSpanY + 1e-5) continue;
+
+        let alignDx = (origBox.left + origBox.right - probeBox.left - probeBox.right) * 0.5;
+        let alignDy = (origBox.bottom + origBox.top - probeBox.bottom - probeBox.top) * 0.5;
+        if (probeBox.left + alignDx < 0) alignDx = -probeBox.left;
+        if (probeBox.right + alignDx > width) alignDx = width - probeBox.right;
+        if (probeBox.bottom + alignDy < allowedMinY) alignDy = allowedMinY - probeBox.bottom;
+        if (probeBox.top + alignDy > allowedMaxY) alignDy = allowedMaxY - probeBox.top;
+
+        const basePlacement: Placement = {
+          ...origPlacement,
+          angleDeg: altAngle,
+          xMm: origPlacement.xMm + alignDx,
+          yMm: origPlacement.yMm + alignDy,
+        };
+        const baseRing = transform(base, basePlacement);
+        const baseEdges = buildEdgeCache(baseRing);
+        const baseBox = rectOf(baseRing);
+
+        rings[idx] = baseRing;
+        edges[idx] = baseEdges;
+        boxes[idx] = baseBox;
+
+        // Find a collision-free starting position (in place, or nudged slightly left).
+        let startDx = 0;
+        let startBox = isFeasibleShift(idx, 0, 0);
+        if (!startBox) {
+          for (const pullback of [-15, -35, -60]) {
+            if (baseBox.left + pullback < -BOUNDARY_EPS_MM) continue;
+            const pulled = isFeasibleShift(idx, pullback, 0);
+            if (pulled) {
+              startDx = pullback;
+              startBox = pulled;
+              break;
+            }
+          }
+        }
+        if (!startBox) continue;
+
+        let curPlacement = startDx !== 0
+          ? { ...basePlacement, xMm: basePlacement.xMm + startDx }
+          : basePlacement;
+        let curRing = startDx !== 0 ? shiftRing(baseRing, startDx, 0) : baseRing;
+        let curEdges = startDx !== 0 ? buildEdgeCache(curRing) : baseEdges;
+        let curBox = startBox;
+        rings[idx] = curRing;
+        edges[idx] = curEdges;
+        boxes[idx] = curBox;
+
+        // Binary-search slide along +X and corner Y to exact contour contact.
+        const slideRotated = (ux: number, uy: number, maxDist: number) => {
+          if (maxDist <= SLIDE_TOL_MM || performance.now() > deadline) return;
+          let lo = 0, hi = maxDist;
+          let bestD = 0;
+          let bestB: Rect | null = null;
+          const full = isFeasibleShift(idx, ux * maxDist, uy * maxDist);
+          if (full) {
+            bestD = maxDist;
+            bestB = full;
+          } else {
+            let step = Math.min(maxDist, Math.min(4, Math.max(0.5, maxDist / 32)));
+            while (step < maxDist) {
+              if (performance.now() > deadline) break;
+              const moved = isFeasibleShift(idx, ux * step, uy * step);
+              if (moved) {
+                lo = step;
+                bestD = step;
+                bestB = moved;
+                step = Math.min(maxDist, step * 2);
+              } else {
+                hi = step;
+                break;
+              }
+            }
+            for (let iter = 0; iter < 12; iter++) {
+              if (performance.now() > deadline || hi - lo <= SLIDE_TOL_MM) break;
+              const mid = (lo + hi) * 0.5;
+              const moved = isFeasibleShift(idx, ux * mid, uy * mid);
+              if (moved) {
+                lo = mid;
+                bestD = mid;
+                bestB = moved;
+              } else {
+                hi = mid;
+              }
+            }
+          }
+          if (bestB && bestD > SLIDE_TOL_MM) {
+            curPlacement = {
+              ...curPlacement,
+              xMm: curPlacement.xMm + ux * bestD,
+              yMm: curPlacement.yMm + uy * bestD,
+            };
+            curRing = shiftRing(curRing, ux * bestD, uy * bestD);
+            curEdges = buildEdgeCache(curRing);
+            curBox = bestB;
+            rings[idx] = curRing;
+            edges[idx] = curEdges;
+            boxes[idx] = curBox;
+          }
+        };
+
+        slideRotated(1, 0, Math.max(0, width - curBox.right));
+        const maxY = fromTop
+          ? Math.max(0, allowedMaxY - curBox.top)
+          : Math.max(0, curBox.bottom - allowedMinY);
+        slideRotated(0, yCornerDir, maxY);
+        slideRotated(1, 0, Math.max(0, width - curBox.right));
+
+        const candEnergy = sheetEnergy(boxes, width, boundaryLength, fromTop);
+        if (candEnergy < bestEnergy) {
+          bestEnergy = candEnergy;
+          bestState = { placement: curPlacement, ring: curRing, edgeCache: curEdges, box: curBox };
+        }
+      }
+
+      if (bestState) {
+        nextPlacements[gi] = bestState.placement;
+        rings[idx] = bestState.ring;
+        edges[idx] = bestState.edgeCache;
+        boxes[idx] = bestState.box;
+        anyMoved = true;
+        return true;
+      }
+
+      rings[idx] = origRing;
+      edges[idx] = origEdges;
+      boxes[idx] = origBox;
+      return false;
+    };
+
     for (let pass = 0; pass < MAX_PASSES; pass++) {
       if (performance.now() > deadline) break;
       let passChanged = false;
@@ -539,7 +727,12 @@ export function compactValidatedGaps(
           passChanged = true;
         }
 
-        // 4. Jump over intermediate parts into open corner pockets (e.g. stacking shorter parts).
+        // 4. Try allowed discrete/continuous flip rotations (e.g. 0° <-> 180°) to interlock concave shapes.
+        if (pass < 2 && globalIndices.length <= 40 && tryAllowedRotationSlide(idx)) {
+          passChanged = true;
+        }
+
+        // 5. Jump over intermediate parts into open corner pockets (e.g. stacking shorter parts).
         if (tryCornerJumps(idx)) {
           passChanged = true;
           // Follow up a successful jump with a tight slide to exact contour contact.

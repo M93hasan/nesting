@@ -43,14 +43,16 @@ export function selectBestNestingResult(input: {
   const remnantDifference = remnant !== undefined && bestRemnant !== undefined
     ? remnant - bestRemnant
     : 0;
+  const wider = candidateWidth !== undefined && bestWidth !== undefined
+    && bestWidth + POLICY.linearMm < candidateWidth;
   const accepted = !best || sheets < bestSheets
     || (sheets === bestSheets
       && (remnantDifference > POLICY.linearMm
         || (Math.abs(remnantDifference) <= POLICY.linearMm
-          && (bestSheetSolverLength === undefined
-            || candidateSolverLength + POLICY.linearMm < bestSheetSolverLength
-            || (Math.abs(candidateSolverLength - bestSheetSolverLength) <= POLICY.linearMm
-              && (narrower || (candidateWidth === undefined && candidateSolverLength < bestSheetSolverLength)))))));
+          && (narrower
+            || (!wider && (bestSheetSolverLength === undefined
+              || candidateSolverLength + POLICY.linearMm < bestSheetSolverLength
+              || (candidateWidth === undefined && candidateSolverLength < bestSheetSolverLength)))))));
   return {
     accepted,
     best: accepted ? candidate : best,
