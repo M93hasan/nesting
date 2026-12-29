@@ -233,4 +233,40 @@ describe('2D corner-gravity nesting compaction for sparse / wide-material layout
     expect(chosen.accepted).toBe(true);
     expect(chosen.best).toBe(compact);
   });
+
+  it('compacts high-vertex curved shoe-upper DXF contours (1003.dxf) tightly into concave flanks without timing out', () => {
+    const originalPostMessage = globalThis.postMessage;
+    globalThis.postMessage = () => {};
+    try {
+      const rawDxf = readFileSync(new URL('../public/examples/test klasoru dxf/1003.dxf', import.meta.url), 'utf8');
+      const review = importDXF(rawDxf, '1003.dxf', { scale: 1, tolerance: 0.01, enclosed: 'holes' });
+      const part = { ...review.document.parts[0], quantity: 4, rotations: { kind: 'discrete' as const, degrees: [0, 180] } };
+      const doc = normalizeDocument({
+        name: '1003-sparse-1400',
+        parts: [part],
+        settings: { ...DEFAULT_SETTINGS, materialType: 'roll', materialWidthMm: 1400, clearanceMm: 0, solverPreset: 'fast', timeLimitSeconds: 10 },
+      });
+      let bestRaw: Result | undefined;
+      wasmRun(solverInput(doc), 5, '42', 0, 'fast', (json: string) => {
+        const msg = JSON.parse(json) as Candidate;
+        if (msg.type !== 'candidate') return;
+        const packed = packResultIntoSheets(doc, candidateResult(doc, msg, '42'));
+        const checked = validate(doc, packed);
+        if (checked.status === 'passed' && (!bestRaw || packed.usedLengthMm < bestRaw.usedLengthMm)) {
+          bestRaw = { ...packed, validation: { ...checked, source: 'local' } };
+        }
+      });
+      expect(bestRaw).toBeDefined();
+      const before = occupiedSpan(doc, bestRaw!);
+      const compacted = compactValidatedGaps(doc, bestRaw!);
+      expect(compacted.validation.status).toBe('passed');
+      const after = occupiedSpan(doc, compacted);
+      // 4 copies of ~211.7 mm wide curved shoe upper must interlock well below 4 * 211.7 = 846.8 mm.
+      expect(after.widthMm).toBeLessThan(before.widthMm - 100);
+      expect(after.widthMm).toBeLessThan(760);
+      expect(after.maxX).toBeCloseTo(1400, 1);
+    } finally {
+      globalThis.postMessage = originalPostMessage;
+    }
+  });
 });

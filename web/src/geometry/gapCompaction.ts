@@ -1,23 +1,34 @@
-import polygonClipping from 'polygon-clipping';
 import type { Document, Placement, Point, Result, Ring } from '../model';
-import { area, bounds, intersects } from './normalize';
+import { bounds, intersects } from './normalize';
 import { orientToStartCorner } from './multiSheet';
-import { collisionRing, pointSegmentDistance, transform, validate } from './validate';
+import { collisionRing, transform, validate } from './validate';
 
 // Conservative post-processing pass: only rigidly translate parts. Never modify
 // DXF contours, holes, attached details, copy counts, rotations, mirroring,
 // clearance, sheet counts, or accepted roll length. Every compacted candidate
 // must pass the independent production validator before it can replace the
 // original layout.
-const DEFAULT_BUDGET_MS = 250;
+const DEFAULT_BUDGET_MS = 400;
 const DEFAULT_MAX_COPIES_PER_SHEET = 120;
 const SAFETY_EPS_MM = 1e-3;
 const BOUNDARY_EPS_MM = 1e-4;
-const MAX_OVERLAP_MM2 = 1e-4;
-const MAX_ANCHOR_PROBES_PER_PART = 48;
-const MAX_PASSES = 4;
+const SLIDE_TOL_MM = 0.05;
+const MAX_PASSES = 6;
 
 type Rect = { left: number; bottom: number; right: number; top: number };
+
+// Precomputed flat edge arrays for fast AABB-filtered collision/clearance checks.
+type EdgeCache = {
+  n: number;
+  x1: Float64Array;
+  y1: Float64Array;
+  x2: Float64Array;
+  y2: Float64Array;
+  minX: Float64Array;
+  minY: Float64Array;
+  maxX: Float64Array;
+  maxY: Float64Array;
+};
 
 export type CompactionOptions = {
   budgetMs?: number;
@@ -27,6 +38,26 @@ export type CompactionOptions = {
 function rectOf(ring: Ring): Rect {
   const b = bounds(ring);
   return { left: b[0], bottom: b[1], right: b[2], top: b[3] };
+}
+
+function buildEdgeCache(ring: Ring): EdgeCache {
+  const n = ring.length;
+  const x1 = new Float64Array(n);
+  const y1 = new Float64Array(n);
+  const x2 = new Float64Array(n);
+  const y2 = new Float64Array(n);
+  const minX = new Float64Array(n);
+  const minY = new Float64Array(n);
+  const maxX = new Float64Array(n);
+  const maxY = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    const a = ring[i], b = ring[(i + 1) % n];
+    const ax = a[0], ay = a[1], bx = b[0], by = b[1];
+    x1[i] = ax; y1[i] = ay; x2[i] = bx; y2[i] = by;
+    if (ax < bx) { minX[i] = ax; maxX[i] = bx; } else { minX[i] = bx; maxX[i] = ax; }
+    if (ay < by) { minY[i] = ay; maxY[i] = by; } else { minY[i] = by; maxY[i] = ay; }
+  }
+  return { n, x1, y1, x2, y2, minX, minY, maxX, maxY };
 }
 
 function shiftRing(ring: Ring, dx: number, dy: number): Ring {
@@ -48,46 +79,114 @@ function boxGap(a: Rect, b: Rect): number {
   return Math.hypot(dx, dy);
 }
 
-function pointInRing(point: Point, ring: Ring): boolean {
+function pointInRingShifted(px: number, py: number, ring: Ring, dx: number, dy: number): boolean {
   let inside = false;
-  const [px, py] = point;
+  const qx = px - dx, qy = py - dy;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const [xi, yi] = ring[i], [xj, yj] = ring[j];
-    if (((yi > py) !== (yj > py)) && (px < (xj - xi) * (py - yi) / (yj - yi) + xi)) {
+    const xi = ring[i][0], yi = ring[i][1];
+    const xj = ring[j][0], yj = ring[j][1];
+    if (((yi > qy) !== (yj > qy)) && (qx < (xj - xi) * (qy - yi) / (yj - yi) + xi)) {
       inside = !inside;
     }
   }
   return inside;
 }
 
-/** Early-exit polygon edge distance check: returns true iff dist(a, b) >= minGap and no edges cross. */
-function ringDistanceAtLeast(a: Ring, b: Ring, minGap: number): boolean {
-  for (let i = 0; i < a.length; i++) {
-    const p = a[i], q = a[(i + 1) % a.length];
-    for (let j = 0; j < b.length; j++) {
-      const r = b[j], s = b[(j + 1) % b.length];
-      if (intersects(p, q, r, s)) return false;
-      if (
-        pointSegmentDistance(p, r, s) < minGap ||
-        pointSegmentDistance(q, r, s) < minGap ||
-        pointSegmentDistance(r, p, q) < minGap ||
-        pointSegmentDistance(s, p, q) < minGap
-      ) {
-        return false;
+function pointSegDistSq(px: number, py: number, ax: number, ay: number, bx: number, by: number): number {
+  const dx = bx - ax, dy = by - ay;
+  const lenSq = dx * dx + dy * dy;
+  let t = lenSq === 0 ? 0 : ((px - ax) * dx + (py - ay) * dy) / lenSq;
+  if (t < 0) t = 0;
+  else if (t > 1) t = 1;
+  const ex = px - (ax + t * dx);
+  const ey = py - (ay + t * dy);
+  return ex * ex + ey * ey;
+}
+
+function segmentsCross(
+  ax: number, ay: number, bx: number, by: number,
+  cx: number, cy: number, dx: number, dy: number,
+): boolean {
+  return intersects([ax, ay], [bx, by], [cx, cy], [dx, dy]);
+}
+
+/**
+ * Fast AABB-filtered polygon separation check with zero allocations on the hot path.
+ * Tests polygon A shifted by (dx, dy) against static polygon B.
+ * Returns true iff A+(dx,dy) and B do not intersect, neither contains the other,
+ * and their boundary distance is at least minGap.
+ */
+function polygonsSeparated(
+  aRing: Ring, aEdges: EdgeCache, dx: number, dy: number, aBox: Rect,
+  bRing: Ring, bEdges: EdgeCache, bBox: Rect,
+  minGap: number,
+): boolean {
+  const pad = minGap;
+  const minGapSq = minGap * minGap;
+  const checkDist = minGap > 0;
+
+  // Collect only edges of B whose AABB overlaps A's expanded AABB.
+  const aMinX = aBox.left - pad, aMaxX = aBox.right + pad;
+  const aMinY = aBox.bottom - pad, aMaxY = aBox.top + pad;
+  const bMinX = bBox.left - pad, bMaxX = bBox.right + pad;
+  const bMinY = bBox.bottom - pad, bMaxY = bBox.top + pad;
+
+  const bActive: number[] = [];
+  for (let j = 0; j < bEdges.n; j++) {
+    if (bEdges.maxX[j] < aMinX || bEdges.minX[j] > aMaxX ||
+        bEdges.maxY[j] < aMinY || bEdges.minY[j] > aMaxY) continue;
+    bActive.push(j);
+  }
+
+  if (bActive.length > 0) {
+    for (let i = 0; i < aEdges.n; i++) {
+      const emaxX = aEdges.maxX[i] + dx;
+      if (emaxX < bMinX) continue;
+      const eminX = aEdges.minX[i] + dx;
+      if (eminX > bMaxX) continue;
+      const emaxY = aEdges.maxY[i] + dy;
+      if (emaxY < bMinY) continue;
+      const eminY = aEdges.minY[i] + dy;
+      if (eminY > bMaxY) continue;
+
+      const ax1 = aEdges.x1[i] + dx, ay1 = aEdges.y1[i] + dy;
+      const ax2 = aEdges.x2[i] + dx, ay2 = aEdges.y2[i] + dy;
+      const expMinX = eminX - pad, expMaxX = emaxX + pad;
+      const expMinY = eminY - pad, expMaxY = emaxY + pad;
+
+      for (let k = 0; k < bActive.length; k++) {
+        const j = bActive[k];
+        if (bEdges.maxX[j] < expMinX || bEdges.minX[j] > expMaxX ||
+            bEdges.maxY[j] < expMinY || bEdges.minY[j] > expMaxY) continue;
+
+        const bx1 = bEdges.x1[j], by1 = bEdges.y1[j];
+        const bx2 = bEdges.x2[j], by2 = bEdges.y2[j];
+
+        if (segmentsCross(ax1, ay1, ax2, ay2, bx1, by1, bx2, by2)) return false;
+        if (checkDist) {
+          if (
+            pointSegDistSq(ax1, ay1, bx1, by1, bx2, by2) < minGapSq ||
+            pointSegDistSq(ax2, ay2, bx1, by1, bx2, by2) < minGapSq ||
+            pointSegDistSq(bx1, by1, ax1, ay1, ax2, ay2) < minGapSq ||
+            pointSegDistSq(bx2, by2, ax1, ay1, ax2, ay2) < minGapSq
+          ) {
+            return false;
+          }
+        }
       }
     }
   }
-  return true;
-}
 
-function overlapArea(a: Ring, b: Ring): number {
-  const clipped = polygonClipping.intersection([a], [b]);
-  let total = 0;
-  for (const poly of clipped) {
-    total += Math.abs(area(poly[0]));
-    for (let h = 1; h < poly.length; h++) total -= Math.abs(area(poly[h]));
+  // Containment check when bounding boxes overlap.
+  if (aBox.left <= bBox.right && bBox.left <= aBox.right &&
+      aBox.bottom <= bBox.top && bBox.bottom <= aBox.top) {
+    if (pointInRingShifted(aRing[0][0] + dx, aRing[0][1] + dy, bRing, 0, 0) ||
+        pointInRingShifted(bRing[0][0], bRing[0][1], aRing, dx, dy)) {
+      return false;
+    }
   }
-  return total;
+
+  return true;
 }
 
 function sheetEnergy(
@@ -152,6 +251,7 @@ export function compactValidatedGaps(
   const clearance = Math.max(0, doc.settings.clearanceMm);
   const sep = clearance + SAFETY_EPS_MM;
   const fromTop = doc.settings.startCorner === 'right-top';
+  const yCornerDir = fromTop ? 1 : -1;
 
   const parts = new Map(doc.parts.map(p => [p.id, p] as const));
   const envelopes = new Map<string, Ring>();
@@ -175,6 +275,7 @@ export function compactValidatedGaps(
     if (performance.now() > deadline) break;
 
     const rings: Ring[] = [];
+    const edges: EdgeCache[] = [];
     const boxes: Rect[] = [];
     for (const gi of globalIndices) {
       const pl = nextPlacements[gi];
@@ -182,6 +283,7 @@ export function compactValidatedGaps(
       if (!base || !parts.has(pl.partId)) return original;
       const world = transform(base, pl);
       rings.push(world);
+      edges.push(buildEdgeCache(world));
       boxes.push(rectOf(world));
     }
 
@@ -205,7 +307,7 @@ export function compactValidatedGaps(
       return maxY - minY <= baselineSpanY + 1e-5;
     };
 
-    const canPlaceItem = (idx: number, dx: number, dy: number): { ring: Ring; box: Rect } | null => {
+    const isFeasibleShift = (idx: number, dx: number, dy: number): Rect | null => {
       const curBox = boxes[idx];
       const movedBox = shiftRect(curBox, dx, dy);
       const origTol = Math.max(
@@ -225,113 +327,180 @@ export function compactValidatedGaps(
         return null;
       }
 
-      const closeNeighbors: number[] = [];
-      const minSafeBoxGap = clearance > 0 ? clearance + SAFETY_EPS_MM : SAFETY_EPS_MM;
+      const minGap = clearance > 0 ? clearance + SAFETY_EPS_MM : 0;
+      const boxTrigger = minGap + 1e-4;
       for (let j = 0; j < boxes.length; j++) {
         if (j === idx) continue;
-        if (boxGap(movedBox, boxes[j]) < minSafeBoxGap) {
-          closeNeighbors.push(j);
+        if (boxGap(movedBox, boxes[j]) >= boxTrigger) continue;
+        if (!polygonsSeparated(rings[idx], edges[idx], dx, dy, movedBox, rings[j], edges[j], boxes[j], minGap)) {
+          return null;
         }
       }
-
-      const movedRing = shiftRing(rings[idx], dx, dy);
-      for (const j of closeNeighbors) {
-        const gap = boxGap(movedBox, boxes[j]);
-        if (clearance > 0) {
-          const reqGap = Math.max(1e-4, clearance - SAFETY_EPS_MM);
-          if (!ringDistanceAtLeast(movedRing, rings[j], reqGap)) return null;
-          if (gap === 0 && (pointInRing(movedRing[0], rings[j]) || pointInRing(rings[j][0], movedRing))) {
-            return null;
-          }
-        } else {
-          if (ringDistanceAtLeast(movedRing, rings[j], 1e-4)) {
-            if (gap === 0 && (pointInRing(movedRing[0], rings[j]) || pointInRing(rings[j][0], movedRing))) {
-              return null;
-            }
-          } else {
-            try {
-              if (overlapArea(movedRing, rings[j]) > MAX_OVERLAP_MM2) return null;
-            } catch {
-              return null;
-            }
-          }
-        }
-      }
-      return { ring: movedRing, box: movedBox };
+      return movedBox;
     };
 
-    const applyMove = (idx: number, dx: number, dy: number, moved: { ring: Ring; box: Rect }) => {
+    const applyMove = (idx: number, dx: number, dy: number, movedBox: Rect) => {
       const gi = globalIndices[idx];
       nextPlacements[gi] = {
         ...nextPlacements[gi],
         xMm: nextPlacements[gi].xMm + dx,
         yMm: nextPlacements[gi].yMm + dy,
       };
-      rings[idx] = moved.ring;
-      boxes[idx] = moved.box;
+      const nextRing = shiftRing(rings[idx], dx, dy);
+      rings[idx] = nextRing;
+      edges[idx] = buildEdgeCache(nextRing);
+      boxes[idx] = movedBox;
       anyMoved = true;
     };
 
+    /**
+     * Slide item `idx` along unit vector `(ux, uy)` up to `maxDist`.
+     * Uses exponential probe from `0.25 mm` to find the first collision (stopping
+     * immediately on collision so it never jumps over an obstacle, unless `allowJump`
+     * is true), then binary-searches to exact contour contact within `SLIDE_TOL_MM`.
+     */
     const slideAlongVector = (idx: number, ux: number, uy: number, maxDist: number): boolean => {
-      if (maxDist <= 0.02 || performance.now() > deadline) return false;
+      if (maxDist <= SLIDE_TOL_MM || performance.now() > deadline) return false;
       const curEnergy = sheetEnergy(boxes, width, boundaryLength, fromTop);
-      const brackets: number[] = [];
-      for (let step = 0.5; step < maxDist; step *= 2) brackets.push(step);
-      brackets.push(maxDist);
 
+      // Quick check: can it move all the way to maxDist?
       let bestDist = 0;
-      let bestMoved: { ring: Ring; box: Rect } | null = null;
-      let firstBlocked = maxDist;
-      let foundBlocked = false;
-
-      for (const dist of brackets) {
-        if (performance.now() > deadline) break;
-        const moved = canPlaceItem(idx, ux * dist, uy * dist);
-        if (moved) {
-          const saved = boxes[idx];
-          boxes[idx] = moved.box;
-          const nextEnergy = sheetEnergy(boxes, width, boundaryLength, fromTop);
-          boxes[idx] = saved;
-          if (nextEnergy < curEnergy - 1e-3) {
-            bestDist = dist;
-            bestMoved = moved;
-          }
-        } else if (dist > bestDist && !foundBlocked) {
-          firstBlocked = dist;
-          foundBlocked = true;
+      let bestBox: Rect | null = null;
+      const fullBox = isFeasibleShift(idx, ux * maxDist, uy * maxDist);
+      if (fullBox) {
+        const saved = boxes[idx];
+        boxes[idx] = fullBox;
+        const nextEnergy = sheetEnergy(boxes, width, boundaryLength, fromTop);
+        boxes[idx] = saved;
+        if (nextEnergy < curEnergy - 1e-3) {
+          applyMove(idx, ux * maxDist, uy * maxDist, fullBox);
+          return true;
         }
       }
 
-      if (foundBlocked && firstBlocked - bestDist > 0.05) {
-        let lo = bestDist, hi = firstBlocked;
-        for (let iter = 0; iter < 8; iter++) {
-          if (performance.now() > deadline || hi - lo <= 0.05) break;
-          const mid = (lo + hi) * 0.5;
-          const moved = canPlaceItem(idx, ux * mid, uy * mid);
-          if (moved) {
-            const saved = boxes[idx];
-            boxes[idx] = moved.box;
-            const nextEnergy = sheetEnergy(boxes, width, boundaryLength, fromTop);
-            boxes[idx] = saved;
-            if (nextEnergy < curEnergy - 1e-3) {
-              lo = mid;
-              bestDist = mid;
-              bestMoved = moved;
-              continue;
-            }
+      // Exponential sweep to bracket the first contact point.
+      let lo = 0;
+      let hi = maxDist;
+      let step = Math.min(maxDist, Math.max(0.5, maxDist / 32));
+      // Start small enough to detect immediate contact without jumping over thin obstacles.
+      step = Math.min(step, 4);
+      while (step < maxDist) {
+        if (performance.now() > deadline) break;
+        const moved = isFeasibleShift(idx, ux * step, uy * step);
+        if (moved) {
+          const saved = boxes[idx];
+          boxes[idx] = moved;
+          const nextEnergy = sheetEnergy(boxes, width, boundaryLength, fromTop);
+          boxes[idx] = saved;
+          if (nextEnergy < curEnergy - 1e-3) {
+            bestDist = step;
+            bestBox = moved;
           }
+          lo = step;
+          step = Math.min(maxDist, step * 2);
+        } else {
+          hi = step;
+          break;
+        }
+      }
+
+      // Binary search between last known feasible `lo` and first blocked `hi`.
+      for (let iter = 0; iter < 12; iter++) {
+        if (performance.now() > deadline || hi - lo <= SLIDE_TOL_MM) break;
+        const mid = (lo + hi) * 0.5;
+        const moved = isFeasibleShift(idx, ux * mid, uy * mid);
+        if (moved) {
+          lo = mid;
+          const saved = boxes[idx];
+          boxes[idx] = moved;
+          const nextEnergy = sheetEnergy(boxes, width, boundaryLength, fromTop);
+          boxes[idx] = saved;
+          if (nextEnergy < curEnergy - 1e-3) {
+            bestDist = mid;
+            bestBox = moved;
+          }
+        } else {
           hi = mid;
         }
       }
 
-      if (bestMoved && bestDist > 0.02) {
-        applyMove(idx, ux * bestDist, uy * bestDist, bestMoved);
+      if (bestBox && bestDist > SLIDE_TOL_MM) {
+        applyMove(idx, ux * bestDist, uy * bestDist, bestBox);
         return true;
       }
       return false;
     };
 
-    let currentEnergy = sheetEnergy(boxes, width, boundaryLength, fromTop);
+    const tryCornerJumps = (idx: number): boolean => {
+      if (performance.now() > deadline) return false;
+      const box = boxes[idx];
+      const curEnergy = sheetEnergy(boxes, width, boundaryLength, fromTop);
+      const origTol = Math.max(
+        BOUNDARY_EPS_MM,
+        -box.left,
+        -box.bottom,
+        box.right - width,
+        box.top - boundaryLength,
+      );
+
+      let otherMinX = Infinity, otherMaxX = -Infinity, otherMinY = Infinity, otherMaxY = -Infinity;
+      let otherCornerSum = 0;
+      for (let j = 0; j < boxes.length; j++) {
+        if (j === idx) continue;
+        const b = boxes[j];
+        if (b.left < otherMinX) otherMinX = b.left;
+        if (b.right > otherMaxX) otherMaxX = b.right;
+        if (b.bottom < otherMinY) otherMinY = b.bottom;
+        if (b.top > otherMaxY) otherMaxY = b.top;
+        otherCornerSum += 2 * Math.max(0, fromTop ? boundaryLength - b.top : b.bottom) + Math.max(0, width - b.right);
+      }
+
+      const rawDxs: number[] = [0, width - box.right];
+      const rawDys: number[] = [0, fromTop ? allowedMaxY - box.top : allowedMinY - box.bottom];
+      for (let j = 0; j < boxes.length; j++) {
+        if (j === idx) continue;
+        const b = boxes[j];
+        rawDxs.push(b.left - sep - box.right, b.right - box.right, b.left - box.left);
+        rawDys.push(b.top + sep - box.bottom, b.bottom - sep - box.top, b.bottom - box.bottom, b.top - box.top);
+      }
+
+      const pickDxs = dedupeNumbers(rawDxs)
+        .filter(dx => box.left + dx >= -origTol && box.right + dx <= width + origTol)
+        .sort((a, b) => b - a)
+        .slice(0, 12);
+      const pickDys = dedupeNumbers(rawDys)
+        .filter(dy => box.bottom + dy >= allowedMinY - origTol && box.top + dy <= allowedMaxY + origTol)
+        .sort((a, b) => (b - a) * yCornerDir)
+        .slice(0, 12);
+
+      const n = boxes.length;
+      const candidates: { dx: number; dy: number; energy: number }[] = [];
+      for (const dx of pickDxs) {
+        for (const dy of pickDys) {
+          if (Math.abs(dx) <= SLIDE_TOL_MM && Math.abs(dy) <= SLIDE_TOL_MM) continue;
+          const left = box.left + dx, right = box.right + dx;
+          const bottom = box.bottom + dy, top = box.top + dy;
+          const spanX = Math.max(otherMaxX, right) - Math.min(otherMinX, left);
+          const spanY = Math.max(otherMaxY, top) - Math.min(otherMinY, bottom);
+          if (spanY > baselineSpanY + 1e-5) continue;
+          const itemCorner = 2 * Math.max(0, fromTop ? boundaryLength - top : bottom) + Math.max(0, width - right);
+          const energy = 100 * n * spanY + 4 * n * spanX + otherCornerSum + itemCorner;
+          if (energy < curEnergy - 1e-3) {
+            candidates.push({ dx, dy, energy });
+          }
+        }
+      }
+
+      candidates.sort((a, b) => a.energy - b.energy);
+      for (const cand of candidates.slice(0, 64)) {
+        if (performance.now() > deadline) break;
+        const moved = isFeasibleShift(idx, cand.dx, cand.dy);
+        if (!moved) continue;
+        applyMove(idx, cand.dx, cand.dy, moved);
+        return true;
+      }
+      return false;
+    };
 
     for (let pass = 0; pass < MAX_PASSES; pass++) {
       if (performance.now() > deadline) break;
@@ -349,124 +518,37 @@ export function compactValidatedGaps(
 
       for (const idx of order) {
         if (performance.now() > deadline) break;
-        const box = boxes[idx];
-        const origTol = Math.max(
-          BOUNDARY_EPS_MM,
-          -box.left,
-          -box.bottom,
-          box.right - width,
-          box.top - boundaryLength,
-        );
 
-        let otherMinX = Infinity, otherMaxX = -Infinity, otherMinY = Infinity, otherMaxY = -Infinity;
-        let otherCornerSum = 0;
-        for (let j = 0; j < boxes.length; j++) {
-          if (j === idx) continue;
-          const b = boxes[j];
-          if (b.left < otherMinX) otherMinX = b.left;
-          if (b.right > otherMaxX) otherMaxX = b.right;
-          if (b.bottom < otherMinY) otherMinY = b.bottom;
-          if (b.top > otherMaxY) otherMaxY = b.top;
-          otherCornerSum += 2 * Math.max(0, fromTop ? boundaryLength - b.top : b.bottom) + Math.max(0, width - b.right);
-        }
-
-        const rawDxs: number[] = [0, width - box.right];
-        const rawDys: number[] = [0, fromTop ? allowedMaxY - box.top : allowedMinY - box.bottom];
-        for (let j = 0; j < boxes.length; j++) {
-          if (j === idx) continue;
-          const b = boxes[j];
-          rawDxs.push(
-            b.left - sep - box.right,
-            b.right - box.right,
-            b.left - box.left,
-            b.right + sep - box.left,
-          );
-          rawDys.push(
-            b.top + sep - box.bottom,
-            b.bottom - sep - box.top,
-            b.bottom - box.bottom,
-            b.top - box.top,
-          );
-        }
-
-        const validDxs = dedupeNumbers(rawDxs).filter(
-          dx => box.left + dx >= -origTol && box.right + dx <= width + origTol,
-        );
-        const validDys = dedupeNumbers(rawDys).filter(
-          dy => box.bottom + dy >= allowedMinY - origTol && box.top + dy <= allowedMaxY + origTol,
-        );
-
-        // Retain 0, corner-ward extremes, and local neighbor adjustments.
-        const pickDxs = dedupeNumbers([
-          0,
-          width - box.right,
-          ...[...validDxs].sort((a, b) => b - a).slice(0, 18),
-          ...[...validDxs].sort((a, b) => Math.abs(a) - Math.abs(b)).slice(0, 6),
-        ]).filter(dx => box.left + dx >= -origTol && box.right + dx <= width + origTol);
-
-        const yCornerDir = fromTop ? 1 : -1;
-        const pickDys = dedupeNumbers([
-          0,
-          fromTop ? allowedMaxY - box.top : allowedMinY - box.bottom,
-          ...[...validDys].sort((a, b) => (b - a) * yCornerDir).slice(0, 18),
-          ...[...validDys].sort((a, b) => Math.abs(a) - Math.abs(b)).slice(0, 6),
-        ]).filter(dy => box.bottom + dy >= allowedMinY - origTol && box.top + dy <= allowedMaxY + origTol);
-
-        const n = boxes.length;
-        const candidates: { dx: number; dy: number; energy: number; axisOnly: boolean }[] = [];
-        for (const dx of pickDxs) {
-          for (const dy of pickDys) {
-            if (Math.abs(dx) <= 0.02 && Math.abs(dy) <= 0.02) continue;
-            const left = box.left + dx, right = box.right + dx;
-            const bottom = box.bottom + dy, top = box.top + dy;
-            const spanX = Math.max(otherMaxX, right) - Math.min(otherMinX, left);
-            const spanY = Math.max(otherMaxY, top) - Math.min(otherMinY, bottom);
-            if (spanY > baselineSpanY + 1e-5) continue;
-            const itemCorner = 2 * Math.max(0, fromTop ? boundaryLength - top : bottom) + Math.max(0, width - right);
-            const energy = 100 * n * spanY + 4 * n * spanX + otherCornerSum + itemCorner;
-            if (energy < currentEnergy - 1e-3) {
-              candidates.push({ dx, dy, energy, axisOnly: Math.abs(dx) <= 1e-6 || Math.abs(dy) <= 1e-6 });
-            }
-          }
-        }
-
-        candidates.sort((a, b) => a.energy - b.energy);
-        // Guarantee best 1D axis slides remain reachable even if many 2D pairs rank ahead.
-        const top2d = candidates.slice(0, MAX_ANCHOR_PROBES_PER_PART - 8);
-        const topAxis = candidates.filter(c => c.axisOnly).slice(0, 8);
-        const probeSet = new Map<string, { dx: number; dy: number; energy: number }>();
-        for (const c of [...top2d, ...topAxis].sort((a, b) => a.energy - b.energy)) {
-          const key = `${Math.round(c.dx * 1000)}:${Math.round(c.dy * 1000)}`;
-          if (!probeSet.has(key)) probeSet.set(key, c);
-        }
-
-        for (const cand of probeSet.values()) {
-          if (performance.now() > deadline) break;
-          const moved = canPlaceItem(idx, cand.dx, cand.dy);
-          if (!moved) continue;
-          applyMove(idx, cand.dx, cand.dy, moved);
-          currentEnergy = cand.energy;
-          passChanged = true;
-          break;
-        }
-
-        // Continuous concave pocket refinement toward the right edge and active corner Y edge.
+        // 1. Direct corner-gravity slide along +X (interlocks concave shapes past bounding boxes).
         const maxRight = Math.max(0, width - boxes[idx].right);
-        if (slideAlongVector(idx, 1, 0, maxRight)) {
-          currentEnergy = sheetEnergy(boxes, width, boundaryLength, fromTop);
-          passChanged = true;
-        }
+        if (slideAlongVector(idx, 1, 0, maxRight)) passChanged = true;
+
+        // 2. Direct corner-gravity slide along Y toward the active start corner.
         const maxCornerY = fromTop
           ? Math.max(0, allowedMaxY - boxes[idx].top)
           : Math.max(0, boxes[idx].bottom - allowedMinY);
-        if (slideAlongVector(idx, 0, yCornerDir, maxCornerY)) {
-          currentEnergy = sheetEnergy(boxes, width, boundaryLength, fromTop);
+        if (slideAlongVector(idx, 0, yCornerDir, maxCornerY)) passChanged = true;
+
+        // 3. Diagonal corner-gravity slide (+X, cornerY) for slanted/curved flanks.
+        const diagRight = Math.max(0, width - boxes[idx].right);
+        const diagY = fromTop
+          ? Math.max(0, allowedMaxY - boxes[idx].top)
+          : Math.max(0, boxes[idx].bottom - allowedMinY);
+        const diagMax = Math.min(diagRight, diagY) * Math.SQRT2;
+        if (diagMax > SLIDE_TOL_MM && slideAlongVector(idx, Math.SQRT1_2, yCornerDir * Math.SQRT1_2, diagMax)) {
           passChanged = true;
         }
-        const diagMax = Math.min(maxRight, maxCornerY) * Math.SQRT1_2;
-        if (diagMax > 0.05 && slideAlongVector(idx, Math.SQRT1_2, yCornerDir * Math.SQRT1_2, diagMax)) {
-          currentEnergy = sheetEnergy(boxes, width, boundaryLength, fromTop);
+
+        // 4. Jump over intermediate parts into open corner pockets (e.g. stacking shorter parts).
+        if (tryCornerJumps(idx)) {
           passChanged = true;
+          // Follow up a successful jump with a tight slide to exact contour contact.
+          const afterRight = Math.max(0, width - boxes[idx].right);
+          if (slideAlongVector(idx, 1, 0, afterRight)) passChanged = true;
+          const afterY = fromTop
+            ? Math.max(0, allowedMaxY - boxes[idx].top)
+            : Math.max(0, boxes[idx].bottom - allowedMinY);
+          if (slideAlongVector(idx, 0, yCornerDir, afterY)) passChanged = true;
         }
       }
 
