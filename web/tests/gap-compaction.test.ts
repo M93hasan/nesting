@@ -269,4 +269,101 @@ describe('2D corner-gravity nesting compaction for sparse / wide-material layout
       globalThis.postMessage = originalPostMessage;
     }
   });
+
+  it.each(['right-bottom', 'right-top'] as const)(
+    'interlocks curved shoe-upper parts using allowed 0°/180° rotations in Plaka (sheet) mode (%s)',
+    startCorner => {
+      const originalPostMessage = globalThis.postMessage;
+      globalThis.postMessage = () => {};
+      try {
+        const rawDxf = readFileSync(new URL('../public/examples/test klasoru dxf/1003.dxf', import.meta.url), 'utf8');
+        const review = importDXF(rawDxf, '1003.dxf', { scale: 1, tolerance: 0.01, enclosed: 'holes' });
+        const part = { ...review.document.parts[0], quantity: 4, rotations: { kind: 'discrete' as const, degrees: [0, 180] } };
+        const doc = normalizeDocument({
+          name: `1003-plaka-${startCorner}`,
+          parts: [part],
+          settings: {
+            ...DEFAULT_SETTINGS,
+            materialType: 'sheet',
+            materialWidthMm: 1400,
+            materialLengthMm: 1000,
+            startCorner,
+            clearanceMm: 0,
+            solverPreset: 'fast',
+            timeLimitSeconds: 10,
+          },
+        });
+        let bestRaw: Result | undefined;
+        wasmRun(solverInput(doc), 5, '42', 0, 'fast', (json: string) => {
+          const msg = JSON.parse(json) as Candidate;
+          if (msg.type !== 'candidate') return;
+          const packed = packResultIntoSheets(doc, candidateResult(doc, msg, '42'));
+          const checked = validate(doc, packed);
+          if (checked.status === 'passed' && (!bestRaw || (checked.lastSheetRemnantLengthMm ?? 0) > (bestRaw.validation.lastSheetRemnantLengthMm ?? 0))) {
+            bestRaw = { ...packed, validation: { ...checked, source: 'local' } };
+          }
+        });
+        expect(bestRaw).toBeDefined();
+        const compacted = compactValidatedGaps(doc, bestRaw!);
+        expect(compacted.validation.status).toBe('passed');
+        const extents = sheetExtents(doc, compacted);
+        expect(extents).toHaveLength(1);
+        expect(extents[0].widthMm).toBeLessThan(740);
+        const span = occupiedSpan(doc, compacted);
+        expect(span.maxX).toBeCloseTo(1400, 1);
+        if (startCorner === 'right-top') expect(span.maxY).toBeCloseTo(1000, 1);
+        else expect(span.minY).toBeCloseTo(0, 1);
+      } finally {
+        globalThis.postMessage = originalPostMessage;
+      }
+    },
+  );
+
+  it('never rotates orientationLocked placements during Plaka compaction', () => {
+    const rawDxf = readFileSync(new URL('../public/examples/test klasoru dxf/1003.dxf', import.meta.url), 'utf8');
+    const review = importDXF(rawDxf, '1003.dxf', { scale: 1, tolerance: 0.01, enclosed: 'holes' });
+    const part = { ...review.document.parts[0], id: 'locked-part', quantity: 2, rotations: { kind: 'discrete' as const, degrees: [0, 180] } };
+    const doc = normalizeDocument({
+      name: 'locked-plaka',
+      parts: [part],
+      placements: [
+        { partId: 'locked-part', copyIndex: 0, xMm: 200, yMm: 0, angleDeg: 0, orientationLocked: true, sheetIndex: 0 },
+        { partId: 'locked-part', copyIndex: 1, xMm: 1180, yMm: 0, angleDeg: 0, orientationLocked: true, sheetIndex: 0 },
+      ],
+      settings: { ...DEFAULT_SETTINGS, materialType: 'sheet', materialWidthMm: 1400, materialLengthMm: 1000, clearanceMm: 0, startCorner: 'right-bottom' },
+    });
+    const raw: Result = {
+      documentRevision: 1, solverRevision: 'test', seed: '1', elapsedSeconds: 0.1, usedLengthMm: 1000, sheetCount: 1,
+      placements: doc.placements!.map(p => ({ ...p })),
+      validation: { status: 'pending', overlapAreaMm2: 0, maxBoundaryViolationMm: 0, minClearanceMm: null, errors: [] },
+    };
+    raw.validation = validate(doc, raw);
+    expect(raw.validation.status).toBe('passed');
+
+    const compacted = compactValidatedGaps(doc, raw);
+    expect(compacted.validation.status).toBe('passed');
+    expect(compacted.placements.every(p => p.angleDeg === 0 && p.orientationLocked === true)).toBe(true);
+    expect(sheetExtents(doc, compacted)[0].widthMm).toBeLessThan(430);
+  });
+
+  it('prefers narrower occupiedWidthMm in Plaka (sheet) mode when sheet count and remnant are tied', () => {
+    const wide: Result = {
+      documentRevision: 1, solverRevision: 'test', seed: '1', elapsedSeconds: 0.1, usedLengthMm: 1000, sheetCount: 1,
+      placements: [],
+      validation: { status: 'passed', overlapAreaMm2: 0, maxBoundaryViolationMm: 0, minClearanceMm: null, errors: [], lastSheetRemnantLengthMm: 794.5, occupiedWidthMm: 822 },
+    };
+    const compact: Result = {
+      ...wide,
+      validation: { ...wide.validation, occupiedWidthMm: 719 },
+    };
+    const chosen = selectBestNestingResult({
+      materialType: 'sheet',
+      best: wide,
+      bestSheetSolverLength: 205.5,
+      candidate: compact,
+      candidateSolverLength: 205.6,
+    });
+    expect(chosen.accepted).toBe(true);
+    expect(chosen.best).toBe(compact);
+  });
 });
