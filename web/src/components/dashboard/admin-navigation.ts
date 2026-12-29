@@ -5,7 +5,8 @@ export const nav:{id:Section;label:string;icon:string}[]=[
   {id:'messages',label:'Canlı Destek',icon:'✉'},
   {id:'roles',label:'Roller ve Yetkiler',icon:'◆'},
   {id:'user-settings',label:'Kullanıcı Ayarları',icon:'⚙'},
-  {id:'defaults',label:'Sistem Varsayılanları',icon:'◫'},{id:'history',label:'İşlem Geçmişi',icon:'↺'},
+  {id:'defaults',label:'Sistem Varsayılanları',icon:'◫'},
+  {id:'history',label:'İşlem Geçmişi',icon:'↺'},
   {id:'logs',label:'Sistem Logları',icon:'≡'},
   {id:'system',label:'Sistem Bilgisi',icon:'ⓘ'},
 ];
@@ -28,6 +29,7 @@ export const settingsSearchItems:SearchItem[]=[
   {section:'defaults',label:'Parça aralığı – sistem',keywords:'varsayılan mesafe clearance',field:'system-clearance'},
   {section:'defaults',label:'Rotasyon – sistem',keywords:'varsayılan döndürme',field:'system-rotation'},
   {section:'defaults',label:'Malzeme tipi – sistem',keywords:'varsayılan rulo plaka',field:'system-material'},
+  {section:'defaults',label:'Başlangıç yönü – sistem',keywords:'varsayılan sağ alt sağ üst köşe',field:'system-corner'},
   {section:'defaults',label:'Solver profili – sistem',keywords:'varsayılan hızlı',field:'system-solver'},
   {section:'history',label:'Proje veya kullanıcı geçmişi arama',keywords:'işlem csv'},
   {section:'logs',label:'Sistem işlem logları',keywords:'hata denetim'}

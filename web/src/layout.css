@@ -1303,16 +1303,30 @@ html[dir=rtl] .glass-glider{left:auto;right:3px;transform:translateX(calc(var(--
 }
 
 
-/* Windows bridge download in the About dialog. */
+/* Shared installer and RDWorks transfer button. */
 :root #root .about-bridge > a.serula-bridge-download {
   display:flex;align-items:center;justify-content:center;gap:10px;
   font-family:inherit;cursor:pointer;font-weight:500;font-size:17px;
-  padding:0.8em 1em;color:white;background:#b91c1c;
-  border:none;border-radius:16px;text-decoration:none;box-sizing:border-box;
+  padding:0.8em 1em;border:none;border-radius:16px;
+  text-decoration:none;box-sizing:border-box;
 }
-:root #root .about-bridge > a.serula-bridge-download img {
+:root #root .about-bridge > a.serula-bridge-download,
+:root #root .app .export-actions button.rdworks-transfer-button {
+  background:#b91c1c;color:#fff;
+}
+:root #root .about-bridge > a.serula-bridge-download:hover,
+:root #root .app .export-actions button.rdworks-transfer-button:enabled:hover {
+  background:#991b1b;
+}
+:root #root .app .export-actions button.rdworks-transfer-button {
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+}
+:root #root .rdworks-button-logo {
   flex:none;object-fit:contain;box-sizing:border-box;
-  width:28px;height:28px;padding:4px;background:white;border-radius:6px;
+  padding:3px;background:#fff;border-radius:5px;
+}
+:root #root .about-bridge > a.serula-bridge-download:focus-visible {
+  outline:2px solid #b91c1c;outline-offset:3px;
 }
 :root #root .about-bridge > a.serula-bridge-download:hover {background:#991b1b}
 :root #root .about-bridge > a.serula-bridge-download:focus-visible {outline:2px solid #b91c1c;outline-offset:3px}

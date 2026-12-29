@@ -1,1 +1,1 @@
-export const colors=['#fb923c','#f472b6','#a78bfa','#38bdf8','#facc15','#34d399','#f87171','#fb7185','#818cf8','#22d3ee','#a3e635','#2dd4bf'];
+export const colors=['#e06d3b','#2e86de','#18a999','#7c65e0','#e1a325','#d85472','#45a85f','#2ea4c8','#c48358','#9c6ade','#8ab035','#5b7c99'];

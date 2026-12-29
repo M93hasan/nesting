@@ -371,7 +371,7 @@ async function handleApi(request,env){
   sessionUser,touchPresence,json,publicUser,body,cleanLocale,validEmail,passwordOk,
   hasEmailSender,hashPassword,sendVerificationCode,audit,verifyPassword,
   confirmVerificationCode,cookie,makeSession,adminSessionValid,ADMIN_LOGIN_EMAIL,
-  secureEqual,adminCookie,makeAdminSession,googleUserFromCredential,sha256,cookieToken,
+  secureEqual,adminCookie,adminCookieToken,makeAdminSession,googleUserFromCredential,sha256,cookieToken,
   });
   if(accountReply)return accountReply;
   const chatReply=await handleUserChatRoutes(request,env,path,{

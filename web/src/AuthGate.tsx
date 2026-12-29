@@ -226,7 +226,12 @@ export function UserGate({children}:{children:ReactNode}){
 
 export function AdminGate({children}:{children:ReactNode}){
   const [user,setUser]=useState<SessionUser|null|undefined>(undefined),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false);
-  useEffect(()=>{fetch('/api/auth/admin-me',{credentials:'same-origin'}).then(async r=>{const d=await r.json().catch(()=>({}));setUser(r.ok&&d.user?.role==='admin'?d.user:null)}).catch(()=>setUser(null))},[]);
+  useEffect(()=>{
+    fetch('/api/auth/admin-me',{credentials:'same-origin'}).then(async r=>{const d=await r.json().catch(()=>({}));setUser(r.ok&&d.user?.role==='admin'?d.user:null)}).catch(()=>setUser(null));
+    const onLogout=()=>{setUser(null);setPassword('');setError('')};
+    window.addEventListener('serula-admin-logout',onLogout);
+    return()=>window.removeEventListener('serula-admin-logout',onLogout);
+  },[]);
   async function submit(e:React.FormEvent){e.preventDefault();setBusy(true);setError('');try{const d=await request('/api/auth/admin-login',{method:'POST',body:JSON.stringify({email,password})});if(d.user.role!=='admin')throw Error('Bu hesabın yönetici yetkisi yok.');setUser(d.user)}catch(e){setError(e instanceof Error?e.message:String(e))}finally{setBusy(false)}}
   if(user===undefined)return <div className="auth-screen shadcn-auth"><div className="auth-card"><p>Yönetici oturumu kontrol ediliyor…</p></div></div>;
   if(!user)return <div className="auth-screen shadcn-auth"><div className="auth-card"><img src="/serula-logo.svg" alt=""/><h1>Serula Yönetim</h1><LanguageSelect/><p>Yönetici e-posta ve parolanızı girin.</p><div style={{margin:'10px 0 18px',fontWeight:700,opacity:.75}}>Sürüm v{packageInfo.version}</div><form onSubmit={submit}><label>E-posta<input type="email" autoComplete="username" autoFocus required value={email} onChange={e=>setEmail(e.target.value)}/></label><label>Parola<input type="password" autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)}/></label><button disabled={busy}>{busy?'Bekleyin…':'Yönetici girişi'}</button></form>{error&&<p className="auth-error">{error}</p>}</div></div>;

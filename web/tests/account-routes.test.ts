@@ -10,8 +10,8 @@ const h=()=>({
   verifyPassword:vi.fn(async()=>false),confirmVerificationCode:noop,
   cookie:vi.fn(()=> 'cookie'),makeSession:noop,adminSessionValid:vi.fn(async()=>false),
   ADMIN_LOGIN_EMAIL:'test@example.com',secureEqual:vi.fn(async()=>false),
-  adminCookie:vi.fn(()=> 'admin-cookie'),makeAdminSession:noop,
-  googleUserFromCredential:noop,sha256:noop,cookieToken:vi.fn(()=>''),
+  adminCookie:vi.fn(()=> 'admin-cookie'),adminCookieToken:vi.fn(()=>''),makeAdminSession:noop,
+  googleUserFromCredential:noop,sha256:vi.fn(async()=> 'hashed-token'),cookieToken:vi.fn(()=>''),
 });
 const env={DB:{prepare:vi.fn()}};
 const req=(path:string,method='GET')=>new Request('https://serula.test'+path,{method});
@@ -32,6 +32,25 @@ test('admin-me requires a valid dedicated admin session',async()=>{
   helpers.adminSessionValid.mockResolvedValueOnce(true);
   const permitted=await handleAccountRoutes(req('/api/auth/admin-me'),env,'/api/auth/admin-me',helpers);
   expect((await permitted?.json())?.user?.role).toBe('admin');
+});
+
+test('admin-logout revokes active admin session token and expires cookie',async()=>{
+  const run=vi.fn(async()=>({meta:{changes:1}}));
+  const bind=vi.fn(()=>({run}));
+  const localEnv={DB:{prepare:vi.fn(()=>({bind}))}};
+  const helpers=h();
+  const emptyRes=await handleAccountRoutes(req('/api/auth/admin-logout','POST'),localEnv,'/api/auth/admin-logout',helpers);
+  expect(emptyRes?.status).toBe(200);
+  expect(localEnv.DB.prepare).not.toHaveBeenCalled();
+  expect(emptyRes?.headers.get('set-cookie')).toBe('admin-cookie');
+
+  helpers.adminCookieToken.mockReturnValueOnce('raw-admin-token');
+  const activeRes=await handleAccountRoutes(req('/api/auth/admin-logout','POST'),localEnv,'/api/auth/admin-logout',helpers);
+  expect(activeRes?.status).toBe(200);
+  expect(localEnv.DB.prepare).toHaveBeenCalledWith('DELETE FROM admin_sessions WHERE token_hash=?');
+  expect(bind).toHaveBeenCalledWith('hashed-token');
+  expect(run).toHaveBeenCalledTimes(1);
+  expect(helpers.audit).toHaveBeenCalledWith(localEnv,'admin_logout',{actorType:'admin'});
 });
 
 test('register rejects invalid credentials before touching the database',async()=>{

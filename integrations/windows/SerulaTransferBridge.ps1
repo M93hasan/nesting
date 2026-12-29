@@ -13,27 +13,54 @@ try {$listener.Start()}catch {
   Write-Host "Serula Bridge dinleyemiyor. URL ACL ve portu kontrol edin."
   throw
 }
-function Get-CorelProgIds {
-  # Prefer the registered default, then try installed releases from newest to oldest.
-  'CorelDRAW.Application'
-  $majors = foreach ($view in @('Registry64','Registry32')) {
-    $root = $null
-    try {
-      $root = [Microsoft.Win32.RegistryKey]::OpenBaseKey('ClassesRoot', $view)
-      foreach ($name in $root.GetSubKeyNames()) {
-        if ($name -match '^CorelDRAW\.Application\.(\d{1,5})$') {
-          [int]$Matches[1]
-        }
-      }
-    } catch {
-      Write-Verbose "CorelDRAW registry view unavailable: $view"
-    } finally {
-      if ($root) { $root.Dispose() }
+function Get-CorelExecutable {
+  $paths = @()
+  foreach ($hive in @('CurrentUser','LocalMachine')) {
+    foreach ($view in @('Registry64','Registry32')) {
+      $root=$null; $key=$null
+      try {
+        $root=[Microsoft.Win32.RegistryKey]::OpenBaseKey($hive,$view)
+        $key=$root.OpenSubKey('SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\CorelDRW.exe')
+        if($key){$paths += [string]$key.GetValue('')}
+      } catch {} finally {if($key){$key.Dispose()};if($root){$root.Dispose()}}
     }
   }
-  foreach ($major in ($majors | Sort-Object -Descending -Unique)) {
-    "CorelDRAW.Application.$major"
+  foreach($root in @($env:ProgramFiles,${env:ProgramFiles(x86)}) | Where-Object {$_} | Select-Object -Unique){
+    $corel=Join-Path $root 'Corel'
+    if(Test-Path -LiteralPath $corel){
+      foreach($suite in (Get-ChildItem -LiteralPath $corel -Directory -ErrorAction SilentlyContinue | Sort-Object Name -Descending)){
+        foreach($relative in @('Programs64\CorelDRW.exe','Programs\CorelDRW.exe','Draw\CorelDRW.exe')){
+          $paths += Join-Path $suite.FullName $relative
+        }
+      }
+    }
   }
+  foreach($path in $paths){
+    $path=$path.Trim().Trim('"')
+    if($path -and [IO.Path]::GetFileName($path) -ieq 'CorelDRW.exe' -and (Test-Path -LiteralPath $path -PathType Leaf)){return $path}
+  }
+  throw 'CorelDRAW çalıştırılabilir dosyası bulunamadı. CorelDRAW kurulumunu kontrol edin.'
+}
+function Get-RunningCorel {
+  $session=(Get-Process -Id $PID).SessionId
+  @(Get-Process -Name CorelDRW -ErrorAction SilentlyContinue | Where-Object {$_.SessionId -eq $session})
+}
+function Get-ActiveCorelApplication {
+  $ids=@('CorelDRAW.Application')
+  foreach($view in @('Registry64','Registry32')){
+    $root=$null
+    try{
+      $root=[Microsoft.Win32.RegistryKey]::OpenBaseKey('ClassesRoot',$view)
+      $ids+=@($root.GetSubKeyNames() | Where-Object {$_ -match '^CorelDRAW\.Application\.\d+$'})
+    }catch{}finally{if($root){$root.Dispose()}}
+  }
+  foreach($id in ($ids | Select-Object -Unique)){
+    try{
+      $active=[Runtime.InteropServices.Marshal]::GetActiveObject($id)
+      if($null -ne $active){return $active}
+    }catch{}
+  }
+  throw 'Açık CorelDRAW oturumuna bağlanılamadı. CorelDRAW ve Serula Bridge aynı Windows kullanıcısı ve yetki düzeyinde çalışmalıdır. İkinci program açılmadı.'
 }
 function Find-RDWorks {
   $namePattern = '^RDWorks(?:V[0-9]+)?\.exe$'
@@ -116,7 +143,7 @@ try {
     try{
       $req=$ctx.Request
       if($req.HttpMethod -eq 'GET' -and $req.Url.AbsolutePath -eq '/health'){
-        Reply $ctx 200 @{ok=$true;service='serula-bridge';version='1.10';supportedTargets=@('corel','rdworks')}
+        Reply $ctx 200 @{ok=$true;service='serula-bridge';version='1.13';supportedTargets=@('corel','rdworks')}
         continue
       }
       if($req.Headers['Origin'] -ne $origin){
@@ -161,6 +188,11 @@ try {
           continue
         }
       }
+      if($target -eq 'corel'){
+        $corelApp=$null
+        if(@(Get-RunningCorel).Count -gt 0){$corelApp=Get-ActiveCorelApplication}
+        else{$corelPath=Get-CorelExecutable}
+      }
       try{
         $permission=Invoke-RestMethod -Uri "$origin/api/transfer/redeem" -Method POST -ContentType 'application/json' -Body (@{ticket=$ticket;target=$target} | ConvertTo-Json -Compress) -TimeoutSec 15
         if($permission.ok -ne $true){throw 'Yetki reddedildi.'}
@@ -175,14 +207,17 @@ try {
         Reply $ctx 200 @{ok=$true;message="RDWorks başlatıldı. Çizim otomatik açılmazsa Dosya → İçe Aktar ile şu DXF’yi açın: $tempPath"}
         continue
       }
-      $app=$null
-      foreach($progId in (Get-CorelProgIds)){
-        try{$app=New-Object -ComObject $progId;break}catch{}
+      # Never create a COM instance or launch a second process for an existing session.
+      if($null -eq $corelApp -and @(Get-RunningCorel).Count -gt 0){$corelApp=Get-ActiveCorelApplication}
+      if($null -ne $corelApp){
+        try{
+          $opened=$corelApp.GetType().InvokeMember('OpenDocument',[Reflection.BindingFlags]::InvokeMethod,$null,$corelApp,@($tempPath))
+          if($null -eq $opened){throw 'Belge açılışı doğrulanamadı.'}
+        }catch{throw ('Açık CorelDRAW oturumunda belge açılamadı; ikinci program başlatılmadı. '+$_.Exception.Message)}
+      }else{
+        Start-Process -FilePath $corelPath -WorkingDirectory (Split-Path -Parent $corelPath) -ArgumentList ('"'+$tempPath+'"')
       }
-      if($null -eq $app){throw 'CorelDRAW COM otomasyonu bulunamadı. Program kurulu mu?'}
-      $app.Visible=$true
-      $null=$app.OpenDocument($tempPath)
-      Reply $ctx 200 @{ok=$true;message='DXF CorelDRAW uygulamasında açıldı.'}
+      Reply $ctx 200 @{ok=$true;message='DXF CorelDRAW uygulamasına gönderildi. Açılan çizimi ve ölçüleri kontrol edin.'}
     }catch{
       try{Reply $ctx 500 @{ok=$false;error=$_.Exception.Message}}catch{}
     }
