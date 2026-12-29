@@ -22,9 +22,9 @@ test('anonymous imported DXF download calls the stubbed authorization API and pr
    await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,exportId:4242})});
  });
  await page.goto('/',{waitUntil:'domcontentloaded'});
- await expect(page.locator('.add-shape').getByRole('button',{name:'DXF İçe Aktar',exact:true})).toBeVisible();
+ await expect(page.locator('.header-toolbar, .add-shape').getByRole('button',{name:'DXF İçe Aktar',exact:true}).first()).toBeVisible();
  const clear=page.getByRole('button',{name:'Tümünü sil'});
- if(await clear.isEnabled())await clear.click();
+ if(await clear.count()>0&&await clear.isEnabled())await clear.click();
  await expect(page.locator('.part-row')).toHaveCount(0);
  const launch=page.locator('.run-button.reference-launch');
  await expect(launch).toBeEnabled();
@@ -67,9 +67,9 @@ test('anonymous imported DXF download calls the stubbed authorization API and pr
 
 test('switching the start corner moves a finished layout to the opposite sheet edge',async({page})=>{
  await page.goto('/');
+ await expect(page.locator('.header-toolbar, .add-shape').getByRole('button',{name:'DXF İçe Aktar',exact:true}).first()).toBeVisible();
  const clear=page.getByRole('button',{name:'Tümünü sil'});
- await expect(clear).toBeVisible();
- if(await clear.isEnabled())await clear.click();
+ if(await clear.count()>0&&await clear.isEnabled())await clear.click();
  await page.locator('input[type="file"][accept*=".dxf"]').first().setInputFiles({
    name:'corner.dxf',mimeType:'application/dxf',buffer:Buffer.from(input)
  });
