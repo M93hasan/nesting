@@ -53,8 +53,9 @@ test('bounded nesting finishes with a validated best solution',async({page})=>{
   await page.getByRole('button',{name:'Parçaları yerleştir',exact:true}).click();
   await expect(page.getByRole('status')).toContainText(/Complete|Tamamlandı/,{timeout:65_000});
   await expect(page.getByRole('button',{name:'En iyi geçerli yerleşim',exact:true})).toBeEnabled();
-  await expect(page.locator('.workspace-efficiency')).not.toContainText('Malzeme verimliliği —');
-  await expect(page.locator('.workspace-efficiency')).toContainText(/Malzeme verimliliği\s+\d/);
+  const efficiency=page.locator('.workspace-efficiency');
+  await expect(efficiency).toHaveAttribute('data-has-result','true');
+  await expect(efficiency.locator('strong')).toHaveText(/^\d+(?:\.\d+)?%$/);
 });
 
 test('solver search either exposes phases or completes before observation',async({page})=>{
