@@ -6,6 +6,7 @@ import './shadcn-dashboard.css';
 import './otp-form.css';
 import './auth-login-template.css';
 import './neutral-cad-theme.css';
+import './workspace-design.css';
 import {installAppearance} from './presentation/appearance';
 installAppearance();
 

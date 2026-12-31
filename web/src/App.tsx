@@ -722,7 +722,13 @@ export default function App({initialDocument=emptyProject(),initialError='',load
         </div>
       </aside>
       <section className="drawing-panel"><DesignBlocks region="canvas" blocks={activeDesign?.blocks}/>
-        <div className="studio-canvas-heading control-sr-only"><div><span className="studio-canvas-eyebrow">STÜDYO / YERLEŞİM</span><h1>{editableHeadings?.canvas?.text??"Çalışma alanı"}</h1></div><span className="studio-canvas-context">Malzeme üzerinde parçaları düzenleyin ve yerleşimi önizleyin.</span></div>
+        <div className="studio-canvas-heading">
+          <h1>{editableHeadings?.canvas?.text??"Çalışma alanı"}</h1>
+          <div className="workspace-efficiency" data-has-result={!!result}>
+            <span>Malzeme verimliliği</span>
+            <strong>{result?utilization.toFixed(2)+'%':'—'}</strong>
+          </div>
+        </div>
         <Workspace optimizing={running} onSelectCopies={kopya=>{setUnusedSelection([]);setSelectedCopies(kopya);}} materialWidthFocused={materialWidthFocused} unit={unit} fitRequest={fitRequest} document={canvasDocument} result={visibleResult} live={showingLive?live:undefined} selected={selected} selectedCopies={selectedCopies} disabled={locked} onTransform={transformSelection}
           polygon={polygon} onDraw={point=>{if(!locked)setPolygon(p=>[...(p??[]),point]);}}
           onSelect={(copy,toggle)=>{setUnusedSelection([]);if(!copy){setSelectedCopies([]);return;}const key=`${copy.partId}:${copy.copyIndex}`,already=selectedCopies.some(p=>`${p.partId}:${p.copyIndex}`===key);const nextCopies=toggle?(already?selectedCopies.filter(p=>`${p.partId}:${p.copyIndex}`!==key):[...selectedCopies,copy]):already?selectedCopies:[copy];setSelectedCopies(nextCopies);}}
@@ -760,7 +766,7 @@ export default function App({initialDocument=emptyProject(),initialError='',load
     <WorkspaceStatusBar blocks={activeDesign?.blocks} editableHeadings={editableHeadings}
       running={running} busy={busy} loadingExample={loadingExample} solver={solver}
       requestPlacement={requestPlacement} result={result} materialType={doc.settings.materialType} occupiedSheets={occupiedSheets}
-      showingLive={showingLive} length={length} unit={unit} utilization={utilization} waste={waste}
+      showingLive={showingLive} length={length} unit={unit} waste={waste}
       improvement={improvement} bridgeInstallPrompt={bridgeInstallPrompt} exportBlockedReason={exportBlockedReason}
       onTransfer={target=>void transferLayout(target)} onExport={()=>void exportLayout()}
       onDismissBridgePrompt={()=>setBridgeInstallPrompt(false)}/>

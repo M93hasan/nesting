@@ -7,7 +7,7 @@ test.use({locale:'tr-TR'});
 // a valid user-facing contract and is deliberately not asserted here.
 test('example project exposes the current nesting controls',async({page})=>{
   await page.goto('/');
-  await page.getByRole('button',{name:'Şekil çiz',exact:true}).click();
+  await page.locator('.header-toolbar').getByRole('button',{name:'Şekil çiz',exact:true}).click();
   await page.getByRole('dialog').getByRole('button',{name:'Şekil ekle',exact:true}).click();
   await expect(page.locator('.part-row')).toHaveCount(1);
   await expect(page.getByRole('button',{name:'Parçaları yerleştir',exact:true})).toBeEnabled();
@@ -16,11 +16,11 @@ test('example project exposes the current nesting controls',async({page})=>{
 
 test('current solver options allow choosing worker count',async({page})=>{
   await page.goto('/');
-  await page.getByRole('button',{name:'Şekil çiz',exact:true}).click();
+  await page.locator('.header-toolbar').getByRole('button',{name:'Şekil çiz',exact:true}).click();
   await page.getByRole('dialog').getByRole('button',{name:'Şekil ekle',exact:true}).click();
   await expect(page.locator('.part-row')).toHaveCount(1);
   await page.locator('.solver-options>summary').click();
-  const threads=page.getByLabel('İşlemci iş parçacıkları');
+  const threads=page.getByLabel('İş parçacığı');
   await expect(threads).toBeVisible();
   await threads.selectOption('1');
   await expect(threads).toHaveValue('1');
@@ -30,7 +30,7 @@ test('current solver options allow choosing worker count',async({page})=>{
 
 test('nesting run exposes the stop control',async({page})=>{
   await page.goto('/');
-  await page.getByRole('button',{name:'Şekil çiz',exact:true}).click();
+  await page.locator('.header-toolbar').getByRole('button',{name:'Şekil çiz',exact:true}).click();
   await page.getByRole('dialog').getByRole('button',{name:'Şekil ekle',exact:true}).click();
   await expect(page.locator('.part-row')).toHaveCount(1);
   await page.getByRole('button',{name:'Parçaları yerleştir',exact:true}).click();
@@ -46,21 +46,22 @@ test('nesting run exposes the stop control',async({page})=>{
 test('bounded nesting finishes with a validated best solution',async({page})=>{
   test.setTimeout(90_000);
   await page.goto('/');
-  await page.getByRole('button',{name:'Şekil çiz',exact:true}).click();
+  await page.locator('.header-toolbar').getByRole('button',{name:'Şekil çiz',exact:true}).click();
   await page.getByRole('dialog').getByRole('button',{name:'Şekil ekle',exact:true}).click();
   await expect(page.locator('.part-row')).toHaveCount(1);
   await page.getByLabel('Durdurma koşulu').selectOption('10');
   await page.getByRole('button',{name:'Parçaları yerleştir',exact:true}).click();
   await expect(page.getByRole('status')).toContainText(/Complete|Tamamlandı/,{timeout:65_000});
   await expect(page.getByRole('button',{name:'En iyi geçerli yerleşim',exact:true})).toBeEnabled();
-  await expect(page.locator('.metrics')).not.toContainText('Malzeme verimliliği —');
-  await expect(page.locator('.metrics')).toContainText(/Malzeme verimliliği\s+\d/);
+  const efficiency=page.locator('.workspace-efficiency');
+  await expect(efficiency).toHaveAttribute('data-has-result','true');
+  await expect(efficiency.locator('strong')).toHaveText(/^\d+(?:\.\d+)?%$/);
 });
 
 test('solver search either exposes phases or completes before observation',async({page})=>{
   test.setTimeout(90_000);
   await page.goto('/');
-  await page.getByRole('button',{name:'Şekil çiz',exact:true}).click();
+  await page.locator('.header-toolbar').getByRole('button',{name:'Şekil çiz',exact:true}).click();
   await page.getByRole('dialog').getByRole('button',{name:'Şekil ekle',exact:true}).click();
   await page.getByLabel('Durdurma koşulu').selectOption('10');
   await page.getByRole('button',{name:'Parçaları yerleştir',exact:true}).click();
