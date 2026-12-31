@@ -1,0 +1,262 @@
+/* Serula CAD workbench: a presentation-only layer over the existing Shadcn
+   and appearance systems. The live canvas is the hero; no image, canvas filter,
+   geometry, solver, event, or control ordering changes. */
+:root #root .app.shadcn-studio {
+  --cad-space: 8px;
+  --cad-label: calc(12px * var(--zz-scale));
+  --cad-body: calc(14px * var(--zz-scale));
+  --cad-heading: calc(20px * var(--zz-scale));
+  --cad-result: calc(32px * var(--zz-scale));
+  --zz-toolbar: #f8fafc;
+  --zz-dock: #ffffff;
+  --zz-header: #f8fafc;
+  --zz-desk: #e8edf3;
+  --zz-line: #d5dee8;
+  --zz-text: #172337;
+  --zz-muted: #526174;
+  --zz-accent: #1764b0;
+  --zz-control: #ffffff;
+  --zz-control-line: #bdcbd9;
+  --zz-hover: #edf4fa;
+  --zz-pressed: #dbe9f5;
+  --zz-selected: #e0eefb;
+  --zz-field: #ffffff;
+  --zz-window: #ffffff;
+  --zz-window-line: #d5dee8;
+  --cad-success: #08744e;
+  --cad-glass: rgb(248 250 252 / 94%);
+  --cad-glass-line: #b9cbdc;
+  --cad-glow: rgb(23 100 176 / 10%);
+  font-size: var(--cad-body) !important;
+  font-variant-numeric: tabular-nums;
+}
+:root[data-serula-theme="dark"] #root .app.shadcn-studio {
+  --zz-toolbar: #172230;
+  --zz-dock: #131d29;
+  --zz-header: #182534;
+  --zz-desk: #0d1520;
+  --zz-line: #344355;
+  --zz-text: #e7edf5;
+  --zz-muted: #a8b6c6;
+  --zz-accent: #246bb6;
+  --zz-control: #1e2d3e;
+  --zz-control-line: #43566a;
+  --zz-hover: #293c50;
+  --zz-pressed: #344b62;
+  --zz-selected: #213c56;
+  --zz-field: #111c28;
+  --zz-window: #192737;
+  --zz-window-line: #40546b;
+  --cad-success: #69d9a8;
+  --cad-glass: rgb(23 34 48 / 94%);
+  --cad-glass-line: #536a81;
+  --cad-glow: rgb(75 160 236 / 15%);
+}
+:root #root .app.shadcn-studio :is(button:not(.part-select):not(.text-button), input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea, summary) {
+  font-family: inherit;
+  font-size: var(--cad-body);
+  font-variant-numeric: tabular-nums;
+}
+:root #root .app.shadcn-studio :is(small, .muted, .tagline, .import-formats, .worker-status, .project-status, .serula-brand > span, .panel-title h2 > span, .canvas-hint, .material-size-badge, .rotation-summary) {
+  font-size: var(--cad-label);
+}
+:root #root .app.shadcn-studio :is(.panel-title h2, .studio-canvas-heading h1, .empty-project h2, dialog.modal h2) {
+  font-size: var(--cad-heading);
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -.025em;
+}
+:root #root .app.shadcn-studio :is(.material-panel .settings label, .production-series__row > label, .part-select > span, .empty-project p, .run-state) {
+  font-size: var(--cad-body);
+}
+:root #root .app.shadcn-studio .studio-canvas-heading {
+  min-height: 64px;
+  padding: var(--cad-space) calc(2 * var(--cad-space));
+  gap: var(--cad-space);
+  flex-wrap: wrap;
+  background: linear-gradient(110deg, var(--zz-header) 60%, var(--cad-glow)), var(--zz-header);
+}
+:root #root .app.shadcn-studio .studio-canvas-heading h1 {
+  flex: 1 1 120px;
+  margin: 0;
+}
+:root #root .app.shadcn-studio .cad-efficiency {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: var(--cad-space);
+  min-width: 0;
+  margin-inline-start: auto;
+}
+:root #root .app.shadcn-studio .cad-efficiency-label {
+  font-size: var(--cad-label);
+  color: var(--zz-muted);
+  max-width: 88px;
+  line-height: 1.25;
+}
+:root #root .app.shadcn-studio .cad-efficiency-value {
+  color: var(--cad-success);
+  font-size: var(--cad-result);
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  letter-spacing: -.045em;
+}
+:root #root .app.shadcn-studio .cad-efficiency[data-result="false"] .cad-efficiency-value {
+  color: var(--zz-muted);
+}
+/* Flat, contiguous workbench. Preserve all established rail widths and the
+   existing SVG viewport, its grid/rulers, and material/part colors. */
+:root #root .app.shadcn-studio > .main-workspace > .drawing-panel {
+  border-radius: 0;
+  box-shadow: none;
+}
+:root #root .app.shadcn-studio :is(.panel-title, .material-panel .settings, .part-properties-disclosure .part-settings) {
+  padding: var(--cad-space) calc(2 * var(--cad-space));
+  gap: var(--cad-space);
+}
+:root #root .app.shadcn-studio :is(.material-panel .settings label, .row-actions, .part-row, .size-controls, .rotation-control, .mirror-control) {
+  gap: var(--cad-space);
+}
+:root #root .app.shadcn-studio .production-series {
+  margin: var(--cad-space);
+  padding: var(--cad-space);
+  gap: var(--cad-space);
+  border-radius: 0;
+  border-width: 0 0 1px;
+  background: transparent;
+}
+:root #root .app.shadcn-studio #parts-settings :is(.add-shape,.history) {
+  padding: var(--cad-space);
+  gap: var(--cad-space);
+}
+:root #root .app.shadcn-studio #parts-settings .parts-list {
+  padding-inline: var(--cad-space);
+}
+:root #root .app.shadcn-studio #parts-settings .part-row {
+  margin-block: 0;
+  padding: var(--cad-space) 0;
+  gap: var(--cad-space);
+  border-radius: 0;
+  border-width: 0 0 1px;
+}
+/* Blur only small floating overlays, never the SVG or its parent. An opaque
+   high-contrast fallback is provided for unsupported/reduced-transparency UAs. */
+:root #root .app.shadcn-studio :is(.canvas-tools, .material-size-badge, .cad-snapping > div, .zz-appearance-popover, .empty-project) {
+  background: var(--zz-toolbar);
+  border: 1px solid var(--cad-glass-line);
+  box-shadow: 0 8px 24px var(--cad-glow);
+  border-radius: 8px;
+}
+@supports (backdrop-filter: blur(8px)) {
+  :root #root .app.shadcn-studio :is(.canvas-tools, .material-size-badge, .cad-snapping > div, .zz-appearance-popover, .empty-project) {
+    background: var(--cad-glass);
+    backdrop-filter: blur(8px);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root #root .app.shadcn-studio :is(.canvas-tools, .material-size-badge, .cad-snapping > div, .zz-appearance-popover, .empty-project) {
+    background: var(--zz-toolbar);
+    backdrop-filter: none;
+  }
+}
+:root #root .app.shadcn-studio .canvas-tools > button[aria-pressed="true"] {
+  background: var(--zz-accent);
+  color: white;
+  border-color: var(--zz-accent);
+}
+:root #root .app.shadcn-studio .canvas-tools > button[aria-pressed="true"]:hover:enabled {
+  background: var(--zz-accent);
+  color: white;
+}
+:root #root .app.shadcn-studio :is(button, summary, input, select, textarea):focus-visible {
+  outline-color: var(--zz-accent);
+}
+:root[data-serula-theme="dark"] #root .app.shadcn-studio :is(button, summary, input, select, textarea):focus-visible {
+  outline-color: #8ecbff;
+}
+:root #root .app.shadcn-studio > .statusbar {
+  padding: var(--cad-space) calc(2 * var(--cad-space));
+  gap: var(--cad-space);
+}
+:root #root .app.shadcn-studio .statusbar .metrics {
+  gap: var(--cad-space);
+  flex-wrap: wrap;
+}
+:root #root .app.shadcn-studio .statusbar .metrics > span {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0 var(--cad-space);
+  color: var(--zz-muted);
+  font-size: var(--cad-label);
+}
+:root #root .app.shadcn-studio .statusbar .metrics strong {
+  margin-top: 0;
+  color: var(--zz-text);
+  font-size: var(--cad-body);
+  font-weight: 600;
+}
+:root #root .app.shadcn-studio .statusbar .run-button:not(.stop-button) {
+  box-shadow: 0 0 16px var(--cad-glow);
+}
+@media (min-width: 700px) {
+  :root #root .app.shadcn-studio .canvas-tools { top: 8px; right: 8px; }
+  :root #root .app.shadcn-studio .canvas-tools > button {
+    min-width: 32px;
+    min-height: 32px;
+  }
+  :root #root .app.shadcn-studio .material-panel .settings { padding: 16px; gap: 8px; }
+}
+@media (max-width: 699px) {
+  :root #root .app.shadcn-studio .studio-canvas-heading { padding: 8px; }
+  :root #root .app.shadcn-studio .studio-canvas-heading h1 { flex-basis: 96px; }
+  :root #root .app.shadcn-studio .statusbar .metrics { grid-column: 1 / -1; }
+  :root #root .app.shadcn-studio .statusbar .metrics > span:nth-child(3) { display: block; }
+}
+
+/* Neutralize the older hard-coded light-theme control colors in both themes.
+   Keep distinct transfer logos, destructive controls and semantic errors. */
+:root #root .app.shadcn-studio .header .serula-brand > span { color: var(--zz-muted); }
+:root #root .app.shadcn-studio :is(.material-panel .settings > label, .production-series__row > label, .statusbar .run-state) { color: var(--zz-text); }
+:root #root .app.shadcn-studio .material-panel .settings > label > span { color: var(--zz-muted); }
+:root[data-serula-theme="dark"] #root .app.shadcn-studio :is(.header nav > button, .panel-title-actions > button, .add-shape > button:not(.primary), .history > button, .canvas-tools > button:not([aria-pressed="true"]), .material-panel button:not(.primary):not([aria-pressed="true"])) {
+  background: var(--zz-control);
+  border-color: var(--zz-control-line);
+  color: var(--zz-text);
+}
+:root[data-serula-theme="dark"] #root .app.shadcn-studio :is(.header nav > button, .panel-title-actions > button, .add-shape > button:not(.primary), .history > button, .canvas-tools > button:not([aria-pressed="true"]), .material-panel button:not(.primary):not([aria-pressed="true"])):hover:enabled {
+  background: var(--zz-hover);
+  color: var(--zz-text);
+}
+:root[data-serula-theme="dark"] #root .app.shadcn-studio :is(.clear-all-parts,.danger-button,.stop-button) {
+  color: var(--zz-danger-text);
+  background: var(--zz-control);
+  border-color: var(--zz-error);
+}
+:root[data-serula-theme="dark"] #root .app.shadcn-studio :is(.material-panel button[aria-pressed="true"],.result-mode button[aria-pressed="true"]) {
+  color: #b9dcff;
+  background: var(--zz-selected);
+  border-color: #5384b0;
+}
+/* Technical material stays paper-white in both themes. The drafting grid is
+   intentionally quiet on that surface; only surrounding chrome gets darker. */
+:root #root .app.shadcn-studio .coordinate-grid > path:not(.origin) { stroke: #dce4ed; }
+:root #root .app.shadcn-studio .coordinate-grid > path.origin { stroke: #8294a7; }
+:root #root .app.shadcn-studio .material-frame > text { fill: #46586b; }
+:root[data-serula-theme="dark"] #root .app.shadcn-studio .material-width-outside > rect { fill: #344355; }
+
+/* Match the specificity of the legacy Shadcn neutral button rule, which
+   otherwise forces a white button on dark chrome. */
+:root[data-serula-theme="dark"] #root .app.shadcn-studio button:not(.part-select):not(.text-button):not(.run-button):not(.download-button):not(.corel-transfer-button):not(.primary):not([aria-pressed="true"]) {
+  background: var(--zz-control);
+  color: var(--zz-text);
+  border-color: var(--zz-control-line);
+}
+:root[data-serula-theme="dark"] #root .app.shadcn-studio button:not(.part-select):not(.text-button):not(.run-button):not(.download-button):not(.corel-transfer-button):not(.primary):not([aria-pressed="true"]):hover:enabled {
+  background: var(--zz-hover);
+}
+:root[data-serula-theme="dark"] #root .app.shadcn-studio button:is(.clear-all-parts,.danger-button):not(.part-select):not(.text-button):not(.run-button):not(.download-button):not(.corel-transfer-button):not(.primary):not([aria-pressed="true"]) {
+  color: var(--zz-danger-text);
+  border-color: var(--zz-error);
+}

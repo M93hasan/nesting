@@ -357,20 +357,14 @@ test('compact desktop workbench leaves phone-size touch controls intact',async({
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
 
-test('desktop canvas description stays on one line without horizontal overflow',async({page})=>{
+test('desktop canvas shows a prominent primary metric without horizontal overflow',async({page})=>{
   await page.goto('/');
-  const caption=page.locator('.app.shadcn-studio .studio-canvas-context');
-  for(const width of [1100,1280]){
+  const value=page.locator('.app.shadcn-studio .cad-efficiency-value');
+  for(const width of [1100,1280,1301,1440,1920]){
     await page.setViewportSize({width,height:900});
-    await expect(caption).toBeHidden();
-  }
-  for(const width of [1301,1440,1920]){
-    await page.setViewportSize({width,height:900});
-    await expect(caption).toBeVisible();
-    await expect(caption).toHaveCSS('white-space','nowrap');
-    const geometry=await caption.evaluate(element=>({height:element.getBoundingClientRect().height,lineHeight:parseFloat(getComputedStyle(element).lineHeight),scrollWidth:element.scrollWidth,clientWidth:element.clientWidth}));
-    expect(geometry.height).toBeLessThanOrEqual(geometry.lineHeight+1);
-    expect(geometry.scrollWidth).toBeLessThanOrEqual(geometry.clientWidth+1);
+    await expect(value).toBeVisible();
+    await expect(value).toHaveCSS('font-size','32px');
+    await expect(value).toHaveCSS('white-space','nowrap');
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   }
 });

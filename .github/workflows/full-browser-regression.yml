@@ -78,6 +78,7 @@ jobs:
           tests/archive.spec.ts
           tests/discovery.spec.ts
           tests/critical-smoke.spec.ts
+          tests/professional-cad.spec.ts
           --reporter=line --max-failures=1
       - name: CAD toolbar keyboard and mobile snapping acceptance
         run: npx playwright test tests/cad-toolbar-polish.spec.ts --project=chromium --reporter=line --max-failures=1
