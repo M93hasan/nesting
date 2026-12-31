@@ -110,7 +110,11 @@ test('workspace hierarchy, theme and CAD controls are responsive',async({page})=
       await page.getByRole('button',{name:'Yakınlaştır',exact:true}).click();
       await expect.poll(()=>canvas.getAttribute('viewBox')).not.toBe(before);
       const contour=page.getByRole('button',{name:'Kontur modu'});
+      // Pointer activation does not match :focus-visible; navigate with the keyboard.
       await contour.focus();
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Shift+Tab');
+      await expect(contour).toBeFocused();
       await expect(contour).toHaveCSS('outline-style','solid');
       await page.keyboard.press('Space');
       await expect(contour).toHaveAttribute('aria-pressed','true');
