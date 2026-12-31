@@ -245,3 +245,18 @@
 :root #root .app.shadcn-studio .coordinate-grid > path.origin { stroke: #8294a7; }
 :root #root .app.shadcn-studio .material-frame > text { fill: #46586b; }
 :root[data-serula-theme="dark"] #root .app.shadcn-studio .material-width-outside > rect { fill: #344355; }
+
+/* Match the specificity of the legacy Shadcn neutral button rule, which
+   otherwise forces a white button on dark chrome. */
+:root[data-serula-theme="dark"] #root .app.shadcn-studio button:not(.part-select):not(.text-button):not(.run-button):not(.download-button):not(.corel-transfer-button):not(.primary):not([aria-pressed="true"]) {
+  background: var(--zz-control);
+  color: var(--zz-text);
+  border-color: var(--zz-control-line);
+}
+:root[data-serula-theme="dark"] #root .app.shadcn-studio button:not(.part-select):not(.text-button):not(.run-button):not(.download-button):not(.corel-transfer-button):not(.primary):not([aria-pressed="true"]):hover:enabled {
+  background: var(--zz-hover);
+}
+:root[data-serula-theme="dark"] #root .app.shadcn-studio button:is(.clear-all-parts,.danger-button):not(.part-select):not(.text-button):not(.run-button):not(.download-button):not(.corel-transfer-button):not(.primary):not([aria-pressed="true"]) {
+  color: var(--zz-danger-text);
+  border-color: var(--zz-error);
+}

@@ -11,6 +11,7 @@ test('CAD hierarchy is responsive in both appearance modes without obscuring con
       const studio=page.locator('.app.shadcn-studio');
       const primary=studio.locator('.cad-efficiency-value');
       await expect(page.locator('html')).toHaveAttribute('data-serula-theme',theme);
+      if(theme==='dark')await expect(studio.locator('.history-tab')).toHaveCSS('background-color','rgb(30, 45, 62)');
       await expect(primary).toHaveText('—');
       await expect(primary).toHaveCSS('font-size','32px');
       await expect(studio.locator('.cad-efficiency-label')).toHaveCSS('font-size','12px');
