@@ -712,7 +712,13 @@ export default function App({initialDocument=emptyProject(),initialError='',load
         </>:<p className="muted">Özelliklerini görmek için bir parça seçin.</p>}</div></details>
       </aside>
       <section className="drawing-panel"><DesignBlocks region="canvas" blocks={activeDesign?.blocks}/>
-        <div className="studio-canvas-heading"><div><span className="studio-canvas-eyebrow">STÜDYO / YERLEŞİM</span><h1>{editableHeadings?.canvas?.text??"Çalışma alanı"}</h1></div><span className="studio-canvas-context">Malzeme üzerinde parçaları düzenleyin ve yerleşimi önizleyin.</span></div>
+        <div className="studio-canvas-heading">
+          <h1>{editableHeadings?.canvas?.text??"Çalışma alanı"}</h1>
+          <div className="cad-efficiency" data-result={!!result}>
+            <span className="cad-efficiency-label">Malzeme verimliliği</span>
+            <strong className="cad-efficiency-value">{result?`${utilization.toFixed(2)}%`:'—'}</strong>
+          </div>
+        </div>
         <Workspace optimizing={running} onSelectCopies={kopya=>{setUnusedSelection([]);setSelectedCopies(kopya);}} materialWidthFocused={materialWidthFocused} unit={unit} fitRequest={fitRequest} document={canvasDocument} result={visibleResult} live={showingLive?live:undefined} selected={selected} selectedCopies={selectedCopies} disabled={locked} onTransform={transformSelection}
           polygon={polygon} onDraw={point=>{if(!locked)setPolygon(p=>[...(p??[]),point]);}}
           onSelect={(copy,toggle)=>{setUnusedSelection([]);if(!copy){setSelectedCopies([]);return;}const key=`${copy.partId}:${copy.copyIndex}`,already=selectedCopies.some(p=>`${p.partId}:${p.copyIndex}`===key);const nextCopies=toggle?(already?selectedCopies.filter(p=>`${p.partId}:${p.copyIndex}`!==key):[...selectedCopies,copy]):already?selectedCopies:[copy];setSelectedCopies(nextCopies);}}

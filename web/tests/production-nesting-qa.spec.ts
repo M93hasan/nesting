@@ -62,6 +62,12 @@ test('anonymous local preview DXF import and real WASM nesting; no chargeable ex
     .toBeEnabled({timeout:75000});
   const metrics=await page.locator('.metrics').innerText();
   expect(metrics).toMatch(/Malzeme verimliliği\s+\d/);
+  const primary=page.locator('.cad-efficiency-value');
+  await expect(primary).toHaveText(/^[0-9]+\.[0-9]{2}%$/);
+  await expect.poll(()=>page.evaluate(()=>{
+    const value=document.querySelector('.cad-efficiency-value')?.textContent;
+    return !!value&&!!document.querySelector('.metrics')?.textContent?.includes(value);
+  })).toBe(true);
   console.log('NESTING_QA '+JSON.stringify({event:'local-dxf-nesting',elapsedMs:Date.now()-started,parts:2,hasHole:true,metrics}));
   // Intentionally do not click DXF İndir: this POST may debit a user's credits.
 });
