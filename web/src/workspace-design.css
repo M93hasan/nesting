@@ -1,0 +1,310 @@
+/* Serula workbench design system, layered on the current production CAD theme.
+   All palette and rhythm changes are scoped to the studio. Geometry, storage,
+   solver, tool positions/order, and admin/login presentation are independent. */
+:root #root .app.shadcn-studio {
+  --work-type-xl: calc(32px * var(--zz-scale));
+  --work-type-lg: calc(20px * var(--zz-scale));
+  --work-type-base: calc(14px * var(--zz-scale));
+  --work-type-sm: calc(12px * var(--zz-scale));
+  --work-gap: 8px;
+  --work-inset: 16px;
+  --work-glass: rgb(248 251 254 / 94%);
+  --work-glow: rgb(31 115 180 / 8%);
+  --work-efficiency: #08765c;
+  --work-highlight: #176f9a;
+  --cad-font: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --cad-desk: #f1f5f9;
+  --cad-panel: #f8fafc;
+  --cad-elevated: #ffffff;
+  --cad-field: #eaf0f5;
+  --cad-field-hover: #e0eaf2;
+  --cad-control: #ffffff;
+  --cad-control-bottom: #f1f5f9;
+  --cad-control-hover: #edf3f8;
+  --cad-control-active: #dce8f2;
+  --cad-track: #e8eff5;
+  --cad-thumb: #ffffff;
+  --cad-row-hover: #edf3f8;
+  --cad-row-selected: #dceef8;
+  --cad-ink: #1b2838;
+  --cad-ink-2: #344a60;
+  --cad-ink-3: #526477;
+  --cad-primary: #176f9a;
+  --cad-primary-hover: #12597c;
+  --cad-primary-ink: #ffffff;
+  --cad-divider: #d2dce6;
+  --cad-edge: #d2dce6;
+  --cad-edge-strong: #b8c8d8;
+  --cad-ring: #176f9a;
+  --cad-canvas-desk: #e4ecf3;
+  --cad-sheet: #ffffff;
+  --cad-sheet-edge: #9bafc2;
+  --cad-grid: #dbe5ed;
+  --cad-origin: #91a7bc;
+  --cad-ruler-bg: #f1f5f9;
+  --cad-ruler-ink: #526477;
+  --cad-r-btn: 8px;
+  --cad-r-field: 8px;
+  --cad-r-card: 8px;
+  --cad-shadow-control: 0 1px 2px rgb(0 0 0 / 5%);
+  --cad-shadow-control-hover: 0 2px 6px rgb(0 0 0 / 8%);
+  --cad-shadow-card: 0 1px 2px rgb(0 0 0 / 4%);
+  --cad-shadow-primary: 0 0 16px var(--work-glow);
+  --accent: var(--work-highlight);
+  --secondary: var(--cad-edge-strong);
+  font-family: var(--cad-font);
+  font-size: var(--work-type-base);
+  font-variant-numeric: tabular-nums;
+}
+:root[data-serula-theme="dark"] #root .app.shadcn-studio {
+  --work-glass: rgb(24 34 47 / 94%);
+  --work-glow: rgb(55 147 210 / 12%);
+  --work-efficiency: #6ee7b7;
+  --work-highlight: #8ad2fc;
+  --cad-desk: #101722;
+  --cad-panel: #171f2c;
+  --cad-elevated: #1a2534;
+  --cad-field: #131c28;
+  --cad-field-hover: #202e3e;
+  --cad-control: #202e3e;
+  --cad-control-bottom: #1a2534;
+  --cad-control-hover: #2a394c;
+  --cad-control-active: #34465c;
+  --cad-track: #101722;
+  --cad-thumb: #27445a;
+  --cad-row-hover: #2a394c;
+  --cad-row-selected: #27445a;
+  --cad-ink: #edf4fa;
+  --cad-ink-2: #d1dfec;
+  --cad-ink-3: #adbdcd;
+  --cad-divider: #2c3c4e;
+  --cad-edge: #2c3c4e;
+  --cad-edge-strong: #415267;
+  --cad-ring: #8ad2fc;
+  --cad-canvas-desk: #101722;
+  --cad-sheet: #192838;
+  --cad-sheet-edge: #536a80;
+  --cad-grid: #35485c;
+  --cad-origin: #829ab0;
+  --cad-ruler-bg: #171f2c;
+  --cad-ruler-ink: #adbdcd;
+}
+:root[data-serula-density="compact"] #root .app.shadcn-studio {
+  --work-inset: 8px;
+}
+
+/* Four font roles; numerical values retain tabular figures and user scale.
+   CAD ruler text and geometry are intentionally excluded from UI typography. */
+:root #root .app.shadcn-studio :is(button,summary,input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),select,textarea) {
+  font-family: inherit;
+  font-size: var(--work-type-base);
+}
+:root #root .app.shadcn-studio :is(.header-toolbar>button,.header nav>button,.panel-title-actions>button,.canvas-tools>button,.cad-snapping>summary,.statusbar .export-actions button) {
+  font-size: var(--work-type-sm);
+}
+:root #root .app.shadcn-studio :is(.panel-title h2,.studio-canvas-heading h1,.empty-project h2,dialog.modal h2) {
+  font-size: var(--work-type-lg);
+  font-weight: 650;
+  color: var(--cad-ink);
+  line-height: 1.25;
+  letter-spacing: -.02em;
+}
+:root #root .app.shadcn-studio .header .serula-brand strong {
+  font-size: var(--work-type-base);
+}
+:root #root .app.shadcn-studio :is(small,.canvas-hint,.material-size-badge,.run-state,.worker-status,.panel-title h2>span) {
+  font-size: var(--work-type-sm);
+  color: var(--cad-ink-3);
+}
+:root #root .app.shadcn-studio .studio-canvas-heading {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 64px;
+  padding: 8px var(--work-inset);
+  gap: 16px;
+  background: linear-gradient(115deg,var(--work-glow),transparent 55%),var(--cad-panel);
+  border-bottom: 1px solid var(--cad-divider);
+}
+:root #root .app.shadcn-studio .studio-canvas-heading h1 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+:root #root .app.shadcn-studio .workspace-efficiency {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: end;
+}
+:root #root .app.shadcn-studio .workspace-efficiency>span {
+  color: var(--cad-ink-3);
+  font-size: var(--work-type-sm);
+  line-height: 1.3;
+}
+:root #root .app.shadcn-studio .workspace-efficiency>strong {
+  color: var(--work-efficiency);
+  font-size: var(--work-type-xl);
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -.035em;
+}
+:root #root .app.shadcn-studio .workspace-efficiency[data-has-result="false"]>strong {
+  color: var(--cad-ink-3);
+}
+
+/* Eight-point spacing in the existing toolbar, panels and secondary data. */
+:root #root .app.shadcn-studio > .header {
+  background: linear-gradient(115deg,var(--work-glow),transparent 40%),var(--cad-panel);
+  padding-inline: 16px;
+  gap: 8px;
+}
+:root #root .app.shadcn-studio :is(.header-toolbar,.header nav,.row-actions,.size-controls,.part-settings,.material-panel .settings) {
+  gap: 8px;
+}
+:root #root .app.shadcn-studio .header-toolbar>button {
+  padding-inline: 8px;
+}
+:root #root .app.shadcn-studio :is(#parts-settings,.material-panel)>.panel-title {
+  padding: 8px var(--work-inset);
+  gap: 8px;
+}
+:root #root .app.shadcn-studio .material-panel .settings {
+  padding: var(--work-inset);
+}
+:root #root .app.shadcn-studio .material-panel label.inspector-row {
+  gap: 8px;
+}
+:root #root .app.shadcn-studio .material-panel label.inspector-row>span {
+  font-size: var(--work-type-sm);
+}
+:root #root .app.shadcn-studio #parts-settings :is(.parts-list,.sidebar-footer) {
+  padding: 8px;
+}
+:root #root .app.shadcn-studio #parts-settings .part-row {
+  gap: 8px;
+  padding: 8px;
+}
+:root #root .app.shadcn-studio #parts-settings .production-series {
+  padding: var(--work-inset);
+  gap: 8px;
+  margin: 8px;
+}
+:root #root .app.shadcn-studio #parts-settings .part-select>span {
+  font-size: var(--work-type-base);
+}
+:root #root .app.shadcn-studio #parts-settings .part-select small {
+  font-size: var(--work-type-sm);
+}
+
+/* The actual CAD preview fills the center panel. Only small floating chrome
+   is translucent, with solid readable fallback. No filter on the SVG. */
+:root #root .app.shadcn-studio .canvas-wrap {
+  box-shadow: inset 0 0 24px var(--work-glow);
+}
+:root #root .app.shadcn-studio .canvas-wrap > :is(.canvas-tools,.material-size-badge) {
+  background: var(--work-glass);
+  color: var(--cad-ink);
+  border: 1px solid var(--cad-edge-strong);
+  border-radius: 8px;
+  box-shadow: var(--cad-shadow-float);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+:root #root .app.shadcn-studio .canvas-wrap>.canvas-tools {
+  gap: 8px;
+  padding: 0 8px;
+}
+:root #root .app.shadcn-studio :is(.cad-snapping>div,.zz-appearance-popover) {
+  background: var(--work-glass);
+  border: 1px solid var(--cad-edge-strong);
+  color: var(--cad-ink);
+  box-shadow: var(--cad-shadow-float);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+:root #root .app.shadcn-studio .canvas-tools>button[aria-pressed="true"] {
+  background: var(--cad-row-selected);
+  color: var(--work-highlight);
+  outline: 1px solid var(--work-highlight);
+  outline-offset: -1px;
+}
+:root #root .app.shadcn-studio :is(button,summary,input,select,textarea,a):focus-visible {
+  outline: 2px solid var(--work-highlight);
+  outline-offset: 2px;
+}
+:root[data-serula-theme="dark"] #root .app.shadcn-studio .coordinate-grid>path.minor {
+  stroke: #273b4e;
+}
+:root[data-serula-theme="dark"] #root .app.shadcn-studio .workspace-svg polyline[stroke="#176b58"] {
+  stroke: #6ee7b7;
+}
+:root[data-serula-theme="dark"] #root .app.shadcn-studio .workspace-svg circle[fill="#176b58"] {
+  fill: #6ee7b7;
+}
+:root #root .app.shadcn-studio > .statusbar {
+  padding: 8px 16px;
+  gap: 8px;
+}
+:root #root .app.shadcn-studio .statusbar .metrics {
+  flex-wrap: wrap;
+  min-width: 0;
+  gap: 8px 16px;
+}
+:root #root .app.shadcn-studio .statusbar .metrics > :is(span,details) {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--cad-ink-3);
+  box-shadow: none;
+  font-size: var(--work-type-sm);
+}
+:root #root .app.shadcn-studio .statusbar .metrics strong {
+  color: var(--cad-ink);
+  font-size: var(--work-type-base);
+  font-weight: 600;
+}
+:root #root .app.shadcn-studio .statusbar .export-actions {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+:root #root .app.shadcn-studio .export-actions button.rdworks-transfer-button {
+  background: #b91c1c;
+  color: #fff;
+}
+
+/* Existing stacked mobile/tablet layout; avoid obscuring controls and rulers. */
+@media (min-width:700px) and (max-width:900px) {
+  :root #root .app.shadcn-studio > .main-workspace > :is(.sidebar,.material-panel) {
+    width: 100%;
+    min-width: 0;
+    max-height: none;
+  }
+  :root #root .app.shadcn-studio > .statusbar {position: static;}
+}
+@media (min-width:901px) and (max-width:1099px) {
+  :root #root .app.shadcn-studio .canvas-wrap>.canvas-tools {
+    top: 64px;
+    gap: 4px;
+  }
+}
+@media (max-width:699px) {
+  :root #root .app.shadcn-studio .studio-canvas-heading {padding:8px;gap:8px;}
+  :root #root .app.shadcn-studio .studio-canvas-heading h1 {font-size:var(--work-type-base);}
+  :root #root .app.shadcn-studio .header-toolbar {flex-wrap:wrap;overflow:visible;gap:8px;}
+  :root #root .app.shadcn-studio .header-toolbar>button {min-height:40px;}
+  :root #root .app.shadcn-studio .canvas-wrap>.canvas-tools {gap:4px;padding:0;}
+  :root #root .app.shadcn-studio .statusbar .metrics {grid-column:1 / -1;}
+  :root #root .app.shadcn-studio > .statusbar {position:static;}
+  :root #root .app.shadcn-studio .header nav {flex-wrap:wrap;overflow:visible;}
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root #root .app.shadcn-studio .canvas-wrap > :is(.canvas-tools,.material-size-badge),
+  :root #root .app.shadcn-studio :is(.cad-snapping>div,.zz-appearance-popover) {
+    background: var(--cad-elevated);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
