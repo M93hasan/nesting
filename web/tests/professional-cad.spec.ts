@@ -50,6 +50,10 @@ test('appearance switch preserves imported paths, quantities and keyboard contro
   await appearance.locator('summary').click();
   const contour=page.getByRole('button',{name:'Kontur modu'});
   await contour.focus();
+  // focus-visible follows real keyboard modality, not a preceding mouse click.
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Shift+Tab');
+  await expect(contour).toBeFocused();
   await expect(contour).toHaveCSS('outline-style','solid');
   await contour.press('Enter');
   await expect(contour).toHaveAttribute('aria-pressed','true');
