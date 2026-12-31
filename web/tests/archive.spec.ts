@@ -14,7 +14,7 @@ test('DXF export requires authorization and never downloads after a 401 response
   });
   await page.goto('/');
   await expect(page.locator('#root .app')).toBeVisible();
-  await page.getByRole('button',{name:'Şekil çiz'}).click();
+  await page.locator('.header-toolbar').getByRole('button',{name:'Şekil çiz',exact:true}).click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.getByRole('button',{name:'Şekil ekle',exact:true}).click();
   await expect(page.locator('.part-row')).toHaveCount(1,{timeout:20000});

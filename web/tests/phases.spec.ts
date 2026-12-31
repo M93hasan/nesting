@@ -20,7 +20,7 @@ test('current solver options allow choosing worker count',async({page})=>{
   await page.getByRole('dialog').getByRole('button',{name:'Şekil ekle',exact:true}).click();
   await expect(page.locator('.part-row')).toHaveCount(1);
   await page.locator('.solver-options>summary').click();
-  const threads=page.getByLabel('İşlemci iş parçacıkları');
+  const threads=page.getByLabel('İş parçacığı');
   await expect(threads).toBeVisible();
   await threads.selectOption('1');
   await expect(threads).toHaveValue('1');
