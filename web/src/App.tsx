@@ -71,6 +71,7 @@ export default function App({initialDocument=emptyProject(),initialError='',load
   const fullPlateUndo=useRef<{before:Document;selection:CopyRef[];unused:string[]}|undefined>(undefined);
   const [busy,setBusy]=useState(false),[error,setError]=useState(initialError);
   const [fitRequest,setFitRequest]=useState(0);
+  const [bottomLine,setBottomLine]=useState(false);
   const [resultMode,setResultMode]=useState<'live'|'checked'>('live');
   const [threads,setThreads]=useState(0);
   const [sizeValid,setSizeValid]=useState(true),[downloadedResult,setDownloadedResult]=useState(false),[seriesDraft,setSeriesDraft]=useState<string>();
@@ -98,7 +99,7 @@ export default function App({initialDocument=emptyProject(),initialError='',load
   const fieldEdit=useRef<{key:string;document:Document}|undefined>(undefined);
   const running=['Initializing','Running'].includes(solver.state),locked=running||busy;
   const result=solver.result?.documentRevision===revision?solver.result:undefined;
-  const [exported,setExported]=useState<{document:Document;result?:Result}>(()=>({document:doc}));
+  const [exported,setExported]=useState<{document:Document;result?:Result;bottomLine?:boolean}>(()=>({document:doc}));
   const [loadingExample,setLoadingExample]=useState(loadDefaultExample);
   const [browserSaved,setBrowserSaved]=useState<{document:Document;result?:Result;revision:number}>();
   const [recoveryReady,setRecoveryReady]=useState(false),[recoveryError,setRecoveryError]=useState('');
@@ -129,8 +130,9 @@ export default function App({initialDocument=emptyProject(),initialError='',load
     })();
     return ()=>{disposed=true;};
   },[loadDefaultExample]);
-  const unexported=doc.name!==exported.document.name||doc.parts!==exported.document.parts||doc.placements!==exported.document.placements||Object.keys(doc.settings).some(key=>doc.settings[key as keyof typeof doc.settings]!==exported.document.settings[key as keyof typeof doc.settings])||String(doc.seriesMultiplier??1)!==String(exported.document.seriesMultiplier??1)||result!==exported.result;
+  const unexported=doc.name!==exported.document.name||doc.parts!==exported.document.parts||doc.placements!==exported.document.placements||Object.keys(doc.settings).some(key=>doc.settings[key as keyof typeof doc.settings]!==exported.document.settings[key as keyof typeof doc.settings])||String(doc.seriesMultiplier??1)!==String(exported.document.seriesMultiplier??1)||result!==exported.result||(!!result&&bottomLine!==!!exported.bottomLine);
   const live=solver.live?.result.documentRevision===revision?solver.live:undefined;
+  const bottomLineGapMm=bottomLine&&result?0:undefined;
   const showingLive=resultMode==='live'&&!!live;
   const selected=useMemo(()=>[...new Set([...selectedCopies.map(copy=>copy.partId),...unusedSelection])],[selectedCopies,unusedSelection]);
   const visibleResult=showingLive?live?.result:result;
@@ -468,7 +470,7 @@ export default function App({initialDocument=emptyProject(),initialError='',load
     const normalizedDocument={...next.document,parts:next.document.parts.map(part=>({...part,rotations:normalizedRotationRule(part.rotations)}))};
     const document=withDocumentPlacements(normalizedDocument,checked?.placements ?? next.document.placements);
     ++operation.current;solver.invalidate();setRevision(nextRevision);setDoc(document);
-    history.current=[];future.current=[];fieldEdit.current=undefined;partAnchor.current=0;setUnusedSelection([]);setSelectedCopies([]);setPolygon(undefined);setFiles(undefined);setReview(undefined);setPendingProject(undefined);setError('');setImportWarnings(next.warnings??[]);setFitRequest(n=>n+1);setResultMode(checked?'checked':'live');
+    setBottomLine(false);history.current=[];future.current=[];fieldEdit.current=undefined;partAnchor.current=0;setUnusedSelection([]);setSelectedCopies([]);setPolygon(undefined);setFiles(undefined);setReview(undefined);setPendingProject(undefined);setError('');setImportWarnings(next.warnings??[]);setFitRequest(n=>n+1);setResultMode(checked?'checked':'live');
     if(checked)solver.load(checked);
     setExported({document:next.saved?document:withDocumentPlacements(emptyProject()),result:next.saved?checked:undefined});
     if(next.nest)void run(document,nextRevision);
@@ -551,11 +553,11 @@ export default function App({initialDocument=emptyProject(),initialError='',load
     try {
       const fileName=`${exportAd}.dxf`;
       const content=await authorizeCadExport(cadGeometry,cadAuthorization,{
-        sourceDocument:doc,exportDocument:canvasDocument,result,revision,
+        sourceDocument:doc,exportDocument:canvasDocument,result,revision,bottomLineGapMm,
         runId:++operation.current,fileName,unit,cloudLabel:CLOUD_SAVE_NAME,
       });
       download(fileName,content,'application/dxf');
-      setDownloadedResult(true);setExported({document:doc,result});return true;
+      setDownloadedResult(true);setExported({document:doc,result,bottomLine});return true;
     } catch(e){setError(String(e));return false;}finally{setBusy(false);}
   }
   async function transferLayout(target:'corel'|'rdworks') {
@@ -577,7 +579,7 @@ export default function App({initialDocument=emptyProject(),initialError='',load
       bridgePreflight=false;
       // Prepare DXF before obtaining a short-lived one-use ticket. Large DXF
       // exports can otherwise cause the ticket to expire before redemption.
-      const bundle=await prepareCadExport(cadGeometry,canvasDocument,revision,++operation.current,result);
+      const bundle=await prepareCadExport(cadGeometry,canvasDocument,revision,++operation.current,result,bottomLineGapMm);
       const dxf=bundle.dxf;
       const auth=await fetch('/api/transfer/ticket',{method:'POST',credentials:'same-origin',
         headers:{'content-type':'application/json'},body:JSON.stringify({target})});
@@ -729,7 +731,7 @@ export default function App({initialDocument=emptyProject(),initialError='',load
             <strong>{result?utilization.toFixed(2)+'%':'—'}</strong>
           </div>
         </div>
-        <Workspace optimizing={running} onSelectCopies={kopya=>{setUnusedSelection([]);setSelectedCopies(kopya);}} materialWidthFocused={materialWidthFocused} unit={unit} fitRequest={fitRequest} document={canvasDocument} result={visibleResult} live={showingLive?live:undefined} selected={selected} selectedCopies={selectedCopies} disabled={locked} onTransform={transformSelection}
+        <Workspace bottomLineGapMm={showingLive?undefined:bottomLineGapMm} optimizing={running} onSelectCopies={kopya=>{setUnusedSelection([]);setSelectedCopies(kopya);}} materialWidthFocused={materialWidthFocused} unit={unit} fitRequest={fitRequest} document={canvasDocument} result={visibleResult} live={showingLive?live:undefined} selected={selected} selectedCopies={selectedCopies} disabled={locked} onTransform={transformSelection}
           polygon={polygon} onDraw={point=>{if(!locked)setPolygon(p=>[...(p??[]),point]);}}
           onSelect={(copy,toggle)=>{setUnusedSelection([]);if(!copy){setSelectedCopies([]);return;}const key=`${copy.partId}:${copy.copyIndex}`,already=selectedCopies.some(p=>`${p.partId}:${p.copyIndex}`===key);const nextCopies=toggle?(already?selectedCopies.filter(p=>`${p.partId}:${p.copyIndex}`!==key):[...selectedCopies,copy]):already?selectedCopies:[copy];setSelectedCopies(nextCopies);}}
           onMove={positions=>{const current=documentPlacements(canvasDocument);const updates=positions.map(position=>{const previous=current.find(p=>p.partId===position.partId&&p.copyIndex===position.copyIndex);return previous?{...previous,xMm:position.position[0],yMm:position.position[1]}:undefined;}).filter((position):position is NonNullable<typeof position>=>!!position);commit(updatePlacements(canvasDocument,updates));}}/>
@@ -758,6 +760,7 @@ export default function App({initialDocument=emptyProject(),initialError='',load
           <label className="inspector-row"><span>Başlangıç</span><select aria-label="Başlangıç yönü" value={doc.settings.startCorner??'right-bottom'} disabled={locked} onChange={e=>changeStartCorner(e.target.value as 'right-top'|'right-bottom')}><option value="right-bottom">Sağ alt ↘</option><option value="right-top">Sağ üst ↗</option></select></label>
           {(!Number.isFinite(doc.settings.clearanceMm)||doc.settings.clearanceMm<0||doc.settings.clearanceMm>=doc.settings.materialWidthMm)&&<small role="alert" className="field-error">Sıfır veya malzeme genişliğinden küçük bir aralık girin.</small>}
           <label className="inspector-row"><span>Süre</span><select aria-label="Durdurma koşulu" value={doc.settings.timeLimitSeconds??'auto'} disabled={locked} onChange={e=>commit({...doc,settings:{...doc.settings,timeLimitSeconds:e.target.value==='auto'?null:Number(e.target.value) as 10|30|60|120|300|600}},false)}><option value="auto">Oto · 59 sn</option>{[10,30,60,120,300,600].map(s=><option value={s} key={s}>{s<60?`${s} saniye`:`${s/60} dakika`}</option>)}</select></label>
+          {result&&!running&&<label className="checkbox-container bottom-layout-line-option"><input className="custom-checkbox" type="checkbox" checked={bottomLine} disabled={busy||showingLive} onChange={e=>setBottomLine(e.target.checked)}/><span className="checkmark" aria-hidden="true"/><span className="checkbox-label"><strong>Aşağıdan çizgi</strong><small>DXF ve aktarım için kesim çizgisi</small></span></label>}
           <details className="solver-options"><summary>Gelişmiş seçenekler</summary><label className="inspector-row"><span>Arama modu</span><select disabled={locked} value={doc.settings.solverPreset??'standard'} aria-describedby="preset-description" onChange={e=>commit({...doc,settings:{...doc.settings,solverPreset:e.target.value as 'standard'|'fast'}},false)}><option value="standard">Standart</option><option value="fast">Hızlı</option></select></label><small id="preset-description">{doc.settings.solverPreset==='fast'?'İyi yerleşimleri daha hızlı bulur.':'En verimli sonuç için kapsamlı arar.'}</small><label className="checkbox-container group-similar-option"><input className="custom-checkbox" type="checkbox" checked={!!doc.settings.groupSimilarParts} disabled={locked} aria-describedby="similar-grouping-status" onChange={e=>commit({...doc,settings:{...doc.settings,groupSimilarParts:e.target.checked}},true)}/><span className="checkmark" aria-hidden="true"/><span className="checkbox-label">Benzer şekilleri grupla</span></label><small id="similar-grouping-status" aria-live="polite">{doc.settings.groupSimilarParts?'Açık: benzer konturlar yan yana yerleştirilir.':'Kapalı: normal sıra kullanılır.'}</small><label className="inspector-row"><span>İş parçacığı</span><select disabled={locked} value={threads} onChange={e=>setThreads(Number(e.target.value))}><option value={0}>Otomatik</option>{[1,2,3].map(n=><option key={n} value={n}>{n}</option>)}</select></label>{solver.workers&&<small>{solver.workers.actual} çözücü işçisi{solver.workers.reason&&` · ${solver.workers.reason}`}</small>}</details>
         </section>
       </aside>

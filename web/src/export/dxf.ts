@@ -1,11 +1,12 @@
 import parseString from 'dxf/lib/parseString';
 import type {Document,DxfAuxEntity,DxfSourceEntity,DxfSpline,Placement,Point,Ring} from '../model';
 import type {WorldPart} from '../geometry/validate';
+import {bottomLayoutLines,BOTTOM_LINE_LAYER} from '../geometry/bottomLayoutLine';
 
 export const STUDIO_CREDIT='nested with Serula · https://serula.site';
 export const SHEET_EXPORT_GAP_MM=50;
 
-export function exportDXF(doc:Document,world:WorldPart[],placements:Placement[]=[],preserveSourceCurves=true):string {
+export function exportDXF(doc:Document,world:WorldPart[],placements:Placement[]=[],preserveSourceCurves=true,bottomLineGapMm?:number):string {
   let nextHandle=0x100;
   const handle=()=> (nextHandle++).toString(16).toUpperCase();
   const colorGroup=(color?:number)=>color!==undefined&&color>=1&&color<=255?`62\n${color}\n`:'';
@@ -74,7 +75,8 @@ export function exportDXF(doc:Document,world:WorldPart[],placements:Placement[]=
     return `0\nPOLYLINE\n5\n${parent}\n330\n21\n100\nAcDbEntity\n8\n${layer}\n${color}100\nAcDb2dPolyline\n66\n1\n70\n${entity.closed?1:0}\n10\n0\n20\n0\n30\n0\n${vertices}0\nSEQEND\n5\n${handle()}\n330\n${parent}\n100\nAcDbEntity\n8\n${layer}\n`;
   };
   const parts=new Map(doc.parts.map(part=>[part.id,part]));
-  const layerNames=[...new Set(['0','PARTS','HOLES',...doc.parts.flatMap(part=>[
+  const bottomLines=bottomLineGapMm===undefined?[]:bottomLayoutLines(doc,placements,bottomLineGapMm).map(line=>{const dx=sheetMode?line.sheetIndex*sheetPitch:0;return {...line,x1:line.x1+dx,x2:line.x2+dx};});
+  const layerNames=[...new Set(['0','PARTS','HOLES',...(bottomLines.length?[BOTTOM_LINE_LAYER]:[]),...doc.parts.flatMap(part=>[
     ...(part.source.dxfEntities??[]).map(entity=>entity.layer||'PARTS'),
     ...(part.source.dxfSpline?.layer?[part.source.dxfSpline.layer]:[]),
     ...(part.source.dxfAux??[]).map(entity=>entity.layer||'MARKS'),
@@ -94,13 +96,13 @@ export function exportDXF(doc:Document,world:WorldPart[],placements:Placement[]=
       .map(entity=>aux(entity,placement)).join(''):'';
     return compact+holes+details+marks;
   }).join('');
-  const entities=partEntities;
+  const entities=partEntities+bottomLines.map(line=>`0\nLINE\n5\n${handle()}\n330\n21\n100\nAcDbEntity\n8\n${BOTTOM_LINE_LAYER}\n100\nAcDbLine\n10\n${line.x1}\n20\n${line.y}\n30\n0\n11\n${line.x2}\n21\n${line.y}\n31\n0\n`).join('');
   // R2000 readers such as QCAD require explicit model/paper-space ownership.
   const spaces=[['*Model_Space','21','23','24'],['*Paper_Space','22','25','26']];
   const records=spaces.map(([name,id])=>`0\nBLOCK_RECORD\n5\n${id}\n330\n20\n100\nAcDbSymbolTableRecord\n100\nAcDbBlockTableRecord\n2\n${name}\n70\n0\n`).join('');
   const blocks=spaces.map(([name,id,begin,end])=>`0\nBLOCK\n5\n${begin}\n330\n${id}\n100\nAcDbEntity\n8\n0\n100\nAcDbBlockBegin\n2\n${name}\n70\n0\n10\n0\n20\n0\n30\n0\n3\n${name}\n1\n\n0\nENDBLK\n5\n${end}\n330\n${id}\n100\nAcDbEntity\n8\n0\n100\nAcDbBlockEnd\n`).join('');
   const text=`0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1015\n9\n$INSUNITS\n70\n4\n9\n$HANDSEED\n5\n${nextHandle.toString(16).toUpperCase()}\n0\nENDSEC\n0\nSECTION\n2\nTABLES\n0\nTABLE\n2\nLAYER\n5\n10\n330\n0\n100\nAcDbSymbolTable\n70\n${layerNames.length}\n${layers}0\nENDTAB\n0\nTABLE\n2\nBLOCK_RECORD\n5\n20\n330\n0\n100\nAcDbSymbolTable\n70\n2\n${records}0\nENDTAB\n0\nENDSEC\n0\nSECTION\n2\nBLOCKS\n${blocks}0\nENDSEC\n0\nSECTION\n2\nENTITIES\n${entities}0\nENDSEC\n0\nEOF\n`;
-  const parsed=parseString(text) as {header:{insUnits:number};entities:{type:string;closed?:boolean;layer:string;vertices?:{x:number;y:number}[];controlPoints?:{x:number;y:number}[];knots?:number[];degree?:number;weights?:number[]}[]};
+  const parsed=parseString(text) as {header:{insUnits:number};entities:{type:string;start?:{x:number;y:number};end?:{x:number;y:number};closed?:boolean;layer:string;vertices?:{x:number;y:number}[];controlPoints?:{x:number;y:number}[];knots?:number[];degree?:number;weights?:number[]}[]};
   if(parsed.header.insUnits!==4)throw Error('Serialized DXF lost its millimeter units.');
   let at=0;
   for(let i=0;i<exportWorld.length;i++){
@@ -150,6 +152,10 @@ export function exportDXF(doc:Document,world:WorldPart[],placements:Placement[]=
       const expectedType=mark.kind==='point'?'POINT':mark.kind==='mtext'?'MTEXT':'TEXT';
       if(entity?.type!==expectedType)throw Error('Serialized DXF lost an attached point or text mark.');
     }
+  }
+  for(const line of bottomLines){
+    const entity=parsed.entities[at++];
+    if(entity?.type!=='LINE'||entity.layer!==BOTTOM_LINE_LAYER||entity.start?.x!==line.x1||entity.start?.y!==line.y||entity.end?.x!==line.x2||entity.end?.y!==line.y)throw Error('Serialized DXF changed bottom line coordinates.');
   }
   if(at!==parsed.entities.length)throw Error('Serialized DXF changed contour count.');
   return text;

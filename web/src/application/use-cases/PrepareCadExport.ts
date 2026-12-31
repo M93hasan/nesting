@@ -5,7 +5,7 @@ import type { Document, Result } from '../../model';
  * Auth/credit processing stays in the existing AuthGate implementation.
  */
 export async function prepareCadExport(
-  geometry: CadGeometry, document: Document, revision: number, runId: number, result?: Result,
+  geometry: CadGeometry, document: Document, revision: number, runId: number, result?: Result, bottomLineGapMm?: number,
 ) {
-  return geometry.prepareExport(document, revision, runId, result);
+  return geometry.prepareExport(document, revision, runId, result, bottomLineGapMm);
 }

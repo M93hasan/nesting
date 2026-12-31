@@ -33,7 +33,7 @@ export type GeometryRequest = Identity & (
   | { type:'edit-selection'; document:Document; ids:string[]; edit:GeometryEdit; refs?:CopyRef[] }
   | { type:'library'; text:string; fileName:string }
   | { type:'import'; files:{name:string;text:string}[]; scale:number; tolerance?:number; enclosed?:'holes'|'parts'; layers?:string[] }
-  | { type:'export'; document:Document; result?:Result }
+  | { type:'export'; document:Document; result?:Result; bottomLineGapMm?:number }
   | { type:'archive'; document:Document; result?:Result }
   | { type:'live-preview-init'; document:Document }
   | { type:'live-preview'; sequence:number; result:Result }
