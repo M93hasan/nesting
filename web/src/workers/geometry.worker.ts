@@ -67,7 +67,7 @@ self.onmessage=async({data}: MessageEvent<GeometryRequest>)=>{
         reply={...ids,type:'import-review',review:{document,warnings:reviews.flatMap(r=>r.warnings),issues:reviews.flatMap(r=>r.issues??[]),layers:[...new Set(reviews.flatMap(r=>r.layers??[]))].sort(),replace:false}};
         break;
       }
-      case 'export': reply={...ids,type:'export-result',bundle:exportSVG(data.document,data.result)}; break;
+      case 'export': reply={...ids,type:'export-result',bundle:exportSVG(data.document,data.result,data.bottomLineGapMm)}; break;
       case 'archive': reply={...ids,type:'archive-result',archive:exportProjectArchive(data.document,data.documentRevision,data.result)};break;
       case 'live-preview': {
         try {

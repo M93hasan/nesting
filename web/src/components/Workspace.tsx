@@ -10,6 +10,7 @@ import { documentPlacements, placementKey, type CopyRef } from '../geometry/plac
 import { displayLength, unitScale, type DisplayUnit } from '../units';
 
 import { coordinateGrid } from '../geometry/grid';
+import {bottomLayoutLines} from '../geometry/bottomLayoutLine';
 
 type Gesture = {
   backgroundStart?: Point; pointer: number; start: Point;
@@ -21,8 +22,8 @@ import { colors } from '../colors';
 export { colors } from '../colors';
 
 export default function Workspace({ document: doc, result, live, selected, selectedCopies, onSelect, onSelectCopies, onMove, onTransform,
-  disabled, optimizing, polygon, onDraw, fitRequest, unit: displayUnit = 'mm', materialWidthFocused = false }: {
-  optimizing: boolean; materialWidthFocused?: boolean; unit?: DisplayUnit; fitRequest: number; document: Document; result?: Result;
+  disabled, optimizing, polygon, onDraw, fitRequest, unit: displayUnit = 'mm', materialWidthFocused = false, bottomLineGapMm }: {
+  bottomLineGapMm?:number; optimizing: boolean; materialWidthFocused?: boolean; unit?: DisplayUnit; fitRequest: number; document: Document; result?: Result;
   live?: LiveGeometry & { sequence: number }; selected: string[]; selectedCopies: CopyRef[];
   onSelect: (copy?: CopyRef, toggle?: boolean) => void;
   onSelectCopies: (copies: CopyRef[]) => void;
@@ -63,6 +64,8 @@ export default function Workspace({ document: doc, result, live, selected, selec
     [copy.position[0] + displayedDrag.delta[0], copy.position[1] + displayedDrag.delta[1]] as Point])), [displayedDrag]);
   const placements = useMemo(() => result?.placements ?? documentPlacements(doc), [result, doc]);
   const world = !!result;
+  const bottomLines=useMemo(()=>result&&bottomLineGapMm!==undefined?bottomLayoutLines(doc,result.placements,bottomLineGapMm):[],[doc,result,bottomLineGapMm]);
+  const lineY=(sheetIndex:number,y:number)=>-y-(doc.settings.materialType==='sheet'?sheetIndex*((doc.settings.materialLengthMm??0)+20):0);
   const partPaths = useMemo(() => doc.parts.map(part => pathData([part.outer, ...part.holes])), [doc.parts]);
   const drawings = useMemo(() => {
     const parts = new Map(doc.parts.map((part, index) => [part.id, {part, index}]));
@@ -95,6 +98,7 @@ export default function Workspace({ document: doc, result, live, selected, selec
     } else if(validMaterialWidth) {
       all.push([0,0],[doc.settings.materialWidthMm,0]);
     }
+    for(const line of bottomLines)all.push([line.x1,lineY(line.sheetIndex,line.y)],[line.x2,lineY(line.sheetIndex,line.y)]);
     if (!all.length) return;
     const [x0, y0, x1, y1] = bounds(all), pad = Math.max(x1 - x0, y1 - y0) * .07 + 2;
     setCamera({ x: x0 - pad, y: y0 - pad, w: x1 - x0 + 2 * pad, h: y1 - y0 + 2 * pad });
@@ -277,6 +281,7 @@ export default function Workspace({ document: doc, result, live, selected, selec
       {/* Outside-material background must never cover an imported DXF or other shape. */}
       {showGenişlik && <g className="material-width-outside" pointerEvents="none" aria-hidden="true"><rect x={coordinates.left} y={coordinates.top} width={Math.max(0,-coordinates.left)} height={size.height * unit} /><rect x={doc.settings.materialWidthMm} y={coordinates.top} width={Math.max(0,coordinates.left+size.width * unit-doc.settings.materialWidthMm)} height={size.height * unit} /></g>}
       {shapes}
+      {!displayedDrag&&bottomLines.map(line=><line key={line.sheetIndex} data-bottom-layout-line={line.sheetIndex} x1={line.x1} x2={line.x2} y1={lineY(line.sheetIndex,line.y)} y2={lineY(line.sheetIndex,line.y)} stroke="#f97316" strokeWidth="2" vectorEffect="non-scaling-stroke" pointerEvents="none" aria-label="Aşağıdan çizgi"/>)}
       {marquee&&<rect data-selection-marquee x={Math.min(marquee.start[0],marquee.end[0])} y={Math.min(marquee.start[1],marquee.end[1])} width={Math.abs(marquee.end[0]-marquee.start[0])} height={Math.abs(marquee.end[1]-marquee.start[1])} fill="var(--accent)" fillOpacity=".12" stroke="var(--accent)" strokeDasharray="4 3" vectorEffect="non-scaling-stroke" pointerEvents="none"/>}
       {!disabled && !polygon && selection && <g transform={screenTransform(preview)} className="cad-handles">
         <rect x={selection[0] + (drag?.copies.length ? drag.delta[0] : 0)} y={-selection[3] - (drag?.copies.length ? drag.delta[1] : 0)} width={selection[2] - selection[0]} height={selection[3] - selection[1]} fill="none" stroke="var(--accent)" strokeDasharray="4 3" vectorEffect="non-scaling-stroke" pointerEvents="none" />

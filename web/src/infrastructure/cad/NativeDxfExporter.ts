@@ -10,7 +10,8 @@ export class NativeDxfExporter implements DxfExporter {
     world: WorldPart[],
     placements: Placement[],
     preserveSourceCurves = true,
+    bottomLineGapMm?: number,
   ): string {
-    return exportDXF(document, world, placements, preserveSourceCurves);
+    return exportDXF(document, world, placements, preserveSourceCurves, bottomLineGapMm);
   }
 }

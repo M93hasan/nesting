@@ -8,5 +8,6 @@ export interface DxfExporter {
     world: WorldPart[],
     placements: Placement[],
     preserveSourceCurves?: boolean,
+    bottomLineGapMm?: number,
   ): string;
 }

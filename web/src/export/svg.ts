@@ -6,9 +6,10 @@ import { NativeDxfExporter } from '../infrastructure/cad/NativeDxfExporter';
 import {DOMParser} from '@xmldom/xmldom';
 import {pathData} from '../geometry/path';
 import {colors} from '../colors';
+import {bottomLayoutLines} from '../geometry/bottomLayoutLine';
 const xmlText=(text:string)=>text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
 export type ExportBundle = { svg: string; dxf:string; world: WorldPart[] };
-export function exportSVG(doc: Document,result?: Result): ExportBundle {
+export function exportSVG(doc: Document,result?: Result,bottomLineGapMm?:number): ExportBundle {
   if(result&&result.validation.status!=='passed') throw Error('Only a checked result can be exported.');
   // JS's shortest round-trip decimal preserves each f64 exactly. Both formats
   // consume these same numbers, including every hole, without display rounding.
@@ -23,8 +24,13 @@ export function exportSVG(doc: Document,result?: Result): ExportBundle {
   const height=sheetMode?materialLength:materialWidth;
   const shiftX=(placementIndex:number)=>sheetMode?(placements[placementIndex]?.sheetIndex??0)*pitch:0;
   const extent=world.reduce((box,part,i)=>part.outer.reduce((b,[x,y])=>[Math.min(b[0],x+shiftX(i)),Math.min(b[1],y),Math.max(b[2],x+shiftX(i)),Math.max(b[3],y)],box),[0,0,1,height]);
-  const left=result?0:extent[0],top=result?0:height-extent[3];
-  const frameWidth=result?width:extent[2]-extent[0],frameHeight=result?height:extent[3]-extent[1];
+  const bottomLines=bottomLineGapMm===undefined?[]:bottomLayoutLines(doc,placements,bottomLineGapMm);
+  const baseLeft=result?0:extent[0],baseTop=result?0:height-extent[3];
+  const baseWidth=result?width:extent[2]-extent[0],baseHeight=result?height:extent[3]-extent[1];
+  const left=Math.min(baseLeft,...bottomLines.map(line=>line.x1+(sheetMode?line.sheetIndex*pitch:0)));
+  const top=Math.min(baseTop,...bottomLines.map(line=>height-line.y));
+  const frameWidth=Math.max(baseLeft+baseWidth,...bottomLines.map(line=>line.x2+(sheetMode?line.sheetIndex*pitch:0)))-left;
+  const frameHeight=Math.max(baseTop+baseHeight,...bottomLines.map(line=>height-line.y))-top;
   const padX=frameWidth*.05,padY=frameHeight*.05,pageWidth=frameWidth+2*padX,pageHeight=frameHeight+2*padY;
   const viewBox=`${left-padX} ${top-padY} ${pageWidth} ${pageHeight}`;
   const utilization=doc.parts.reduce((sum,part)=>sum+netArea(part)*part.quantity,0)/(width*height)*100;
@@ -33,6 +39,7 @@ export function exportSVG(doc: Document,result?: Result): ExportBundle {
   const creditFontSize=Math.min(padY*.3,frameWidth/(STUDIO_CREDIT.length*.65));
   const partIndex=new Map(doc.parts.map((part,i)=>[part.id,i]));
   const moved=(point:Point,index:number):Point=>[point[0]+shiftX(index),point[1]];
+  const lineSvg=bottomLines.map(({sheetIndex,x1,x2,y})=>{const dx=sheetMode?sheetIndex*pitch:0;return `<line data-bottom-layout-line="true" x1="${x1+dx}" x2="${x2+dx}" y1="${y}" y2="${y}" stroke="#c2410c" fill="none"/>`;}).join('\n');
   const paths=world.map((p,i)=>{
     const index=partIndex.get(p.partId)!,part=doc.parts[index];
     const rings=[p.outer,...p.holes].map(ring=>ring.map(point=>moved(point,i)));
@@ -53,6 +60,7 @@ ${sheetMode?Array.from({length:sheetCount},(_,i)=>`<rect x="${i*pitch}" y="0" wi
 ${paths}
 ${details}
 ${marks}
+${lineSvg}
 </g>
 </svg>
 `;
@@ -69,5 +77,5 @@ ${marks}
   const expected=world.map((part,i)=>({...part,outer:part.outer.map(point=>moved(point,i)),holes:part.holes.map(ring=>ring.map(point=>moved(point,i)))}));
   if(JSON.stringify(reparsed)!==JSON.stringify(expected))throw Error('Serialized SVG changed canvas coordinates.');
   if(details||marks){for(const p of Array.from(root.getElementsByTagName('path')).filter(path=>path.getAttribute('id')?.startsWith('detail-')||path.getAttribute('id')?.startsWith('mark-')))if(p.getAttribute('fill')!=='none')throw Error('Serialized SVG filled an open detail stroke.');}
-  return {world,dxf:new NativeDxfExporter().serialize(doc,world,placements,true),svg};
+  return {world,dxf:new NativeDxfExporter().serialize(doc,world,placements,true,bottomLineGapMm),svg};
 }

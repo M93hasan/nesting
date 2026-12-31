@@ -13,7 +13,7 @@ export type CadImportReview = {
 };
 
 export interface CadGeometry {
-  prepareExport(document: Document, revision: number, runId: number, result?: Result): Promise<CadExportBundle>;
+  prepareExport(document: Document, revision: number, runId: number, result?: Result, bottomLineGapMm?: number): Promise<CadExportBundle>;
   importFiles(
     files: { name: string; text: string }[],
     revision: number,

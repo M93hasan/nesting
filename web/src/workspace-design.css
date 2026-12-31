@@ -308,3 +308,27 @@
     backdrop-filter: none;
   }
 }
+
+/* Optional lower cut edge: visible after a validated arrangement, not hidden in Advanced. */
+:root #root .app.shadcn-studio .bottom-layout-line-option.checkbox-container {
+  min-height: 56px;
+  margin: 0;
+  padding: 8px 8px 8px 48px;
+  border: 1px solid var(--cad-edge-strong);
+  border-radius: 8px;
+  background: var(--cad-elevated);
+  color: var(--cad-ink);
+}
+:root #root .app.shadcn-studio .bottom-layout-line-option.checkbox-container:has(input:checked) {
+  border-color: var(--work-highlight);
+  background: var(--cad-row-selected);
+}
+:root #root .app.shadcn-studio .bottom-layout-line-option.checkbox-container > :is(.custom-checkbox,.checkmark) {
+  left: 12px;
+}
+:root #root .app.shadcn-studio .bottom-layout-line-option .checkbox-label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--work-type-base);
+}

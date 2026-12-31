@@ -97,3 +97,44 @@ test('switching the start corner moves a finished layout to the opposite sheet e
  await expect(corner).toHaveValue('right-top');
  await expect.poll(offset).toEqual([x,bottomY-950]);
 });
+
+test('optional bottom cut line toggles in the canvas and is exported as a native DXF LINE',async({page})=>{
+ test.setTimeout(90000);
+ let exported='';
+ await page.route('**/api/export/authorize',async route=>{
+   exported=route.request().postDataJSON().dxf;
+   await route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,exportId:4242})});
+ });
+ await page.goto('/');
+ const option=page.locator('.bottom-layout-line-option');
+ await expect(option).toHaveCount(0);
+ await page.locator('input[type="file"][accept*=".dxf"]').first().setInputFiles({name:'bottom.dxf',mimeType:'application/dxf',buffer:Buffer.from(input)});
+ await expect(page.locator('.part-row')).toHaveCount(1);
+ await page.getByLabel('Malzeme genişliği').fill('85');
+ await page.getByLabel('Durdurma koşulu').selectOption('10');
+ await page.getByRole('button',{name:'Parçaları yerleştir',exact:true}).click();
+ await expect(page.locator('.run-state')).toContainText('Tamamlandı',{timeout:25000});
+ await expect(option).toBeVisible();
+ const checkbox=option.getByRole('checkbox');
+ const line=page.locator('svg.workspace-svg line[data-bottom-layout-line]');
+ await expect(checkbox).not.toBeChecked();
+ await expect(line).toHaveCount(0);
+ await option.click();
+ await expect(checkbox).toBeChecked();
+ await expect(line).toHaveCount(1);
+ const [x1,x2,y1,y2]=await Promise.all(['x1','x2','y1','y2'].map(a=>line.getAttribute(a).then(Number)));
+ expect(x2-x1).toBeCloseTo(80);
+ expect(y1).toBe(y2);
+ await option.click();
+ await expect(line).toHaveCount(0);
+ await checkbox.focus();
+ await page.keyboard.press('Space');
+ await expect(line).toHaveCount(1);
+ const downloadPromise=page.waitForEvent('download');
+ await page.getByRole('button',{name:'DXF İndir',exact:true}).click();
+ const file=await downloadPromise;
+ expect(await readFile(await file.path(),'utf8')).toBe(exported);
+ expect(exported).toContain('0\nLINE\n');
+ expect(exported).toContain('8\nSERULA_BOTTOM_LINE\n100\nAcDbLine\n');
+ expect(exported).toContain(`10\n${x1}\n20\n${-y1}\n30\n0\n11\n${x2}\n21\n${-y2}\n31\n0\n`);
+});
